@@ -8,8 +8,8 @@ import { fadeUp, popIn, wipeX, stagger } from '@/lib/motion'
 const PASOS = [
   {
     n: '1',
-    title: 'Responde 4 preguntas',
-    desc: 'Intereses, días disponibles, con quién viaja y municipios de interés. Sin registro.',
+    title: 'Responde 9 preguntas',
+    desc: 'Intereses, días, compañía, ritmo, esfuerzo, alojamiento, sabores, transporte y municipios. Sin registro.',
   },
   {
     n: '2',

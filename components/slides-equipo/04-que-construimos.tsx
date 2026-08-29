@@ -10,7 +10,7 @@ import { Kicker, GradientText } from '@/components/ui/primitives'
 import { fadeUp, popIn, stagger } from '@/lib/motion'
 
 const ITEMS: { icon: LucideIcon; text: string }[] = [
-  { icon: ClipboardList, text: 'Perfil en 4 preguntas, sin registro' },
+  { icon: ClipboardList, text: 'Perfil en 9 preguntas, sin registro' },
   { icon: Sparkles, text: 'Feed personalizado con explicación' },
   { icon: MessagesSquare, text: 'Asistente conversacional anclado' },
   { icon: Route, text: 'Itinerarios de 2 a 5 días' },

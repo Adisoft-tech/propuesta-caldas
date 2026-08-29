@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import https from 'node:https'
-import type { PlanRequest, PlanResponse, PlanDay, PlanItem } from '@/lib/plan'
+import type { PlanRequest, PlanResponse, PlanDay, PlanItem, PlanComercio } from '@/lib/plan'
+import { GASTRONOMIA_POR_SLUG, FOTO_POR_SLUG } from '@/lib/gastronomia'
+import { comerciosSismoDe } from '@/lib/comercios-sismo'
 
 /* ============================================================================
  * GENERADOR DE PLAN REAL — Caldas es Natural
@@ -202,7 +204,20 @@ function toPlanItem(item: WpItem, taxonomy: string, want: Set<number>, municipio
  *  - Garantiza al menos 1 experiencia + intenta 1 prestador local
  *    (gastronomía/alojamiento) del municipio para dar mezcla.
  *  - `seen` evita repetir ítems entre días. */
-async function itemsForMuni(zonaId: number, wantTipos: Set<number>, seen: Set<string>, municipio: string): Promise<PlanItem[]> {
+/* Tipos de experiencia de alto esfuerzo físico (deportes extremos, canyoning,
+ * body rafting, bicimontañismo, hiking, trekking, turismo en dos ruedas). */
+const HARD_TIPOS = new Set([76, 78, 77, 79, 81, 80, 84])
+/* Tipos suaves / de bajo esfuerzo (pueblear, centro histórico, pueblos
+ * patrimonio, cultura, gastronomía, termalismo, bienestar). */
+const GENTLE_TIPOS = new Set([69, 90, 93, 97, 94, 99, 70, 91, 92, 103, 67, 105, 98])
+
+async function itemsForMuni(
+  zonaId: number,
+  wantTipos: Set<number>,
+  seen: Set<string>,
+  municipio: string,
+  opts: { maxItems: number; esfuerzo: string | null } = { maxItems: 3, esfuerzo: null },
+): Promise<PlanItem[]> {
   const [experiencias, prestadores] = await Promise.all([
     wpGet(`/experiencia?zonas=${zonaId}&per_page=30&_embed`).catch(() => []),
     wpGet(`/prestadores?zonas=${zonaId}&per_page=20&_embed`).catch(() => []),
@@ -213,13 +228,21 @@ async function itemsForMuni(zonaId: number, wantTipos: Set<number>, seen: Set<st
     .map((e) => {
       const tipos = e.tipo_de_experiencia ?? []
       const match = tipos.reduce((acc, id) => acc + (wantTipos.has(id) ? 1 : 0), 0)
-      return { e, score: match * 2 + (imageOf(e) ? 1 : 0) }
+      // Esfuerzo físico: 'suave' penaliza lo exigente y premia lo suave; 'exigente' al revés.
+      let effort = 0
+      if (opts.esfuerzo === 'suave') {
+        effort += tipos.some((id) => HARD_TIPOS.has(id)) ? -3 : 0
+        effort += tipos.some((id) => GENTLE_TIPOS.has(id)) ? 2 : 0
+      } else if (opts.esfuerzo === 'exigente') {
+        effort += tipos.some((id) => HARD_TIPOS.has(id)) ? 3 : 0
+      }
+      return { e, score: match * 2 + (imageOf(e) ? 1 : 0) + effort }
     })
     .sort((a, b) => b.score - a.score)
 
   const chosen: PlanItem[] = []
   const tiposUsados = new Set<string>() // variedad: no repetir tipo dentro del día
-  const MAX = 3
+  const MAX = Math.max(2, Math.min(4, opts.maxItems))
 
   // 1) Experiencias: prioriza puntaje alto y tipos NO repetidos en el día.
   for (const s of scored) {
@@ -256,6 +279,51 @@ async function itemsForMuni(zonaId: number, wantTipos: Set<number>, seen: Set<st
   return chosen
 }
 
+/* Categorías de servicio del catálogo (taxonomía `categorias_servicios`). */
+const CAT_GASTRONOMIA = 18
+const CAT_ALOJAMIENTO = 19
+const CAT_AGENCIAS = 20
+
+/* Fichas reales de una categoría de prestador (Gastronomía / Alojamiento) para
+ * un municipio. Prioriza las que tienen imagen; respeta `seen` para no repetir. */
+async function prestadoresForCat(
+  zonaId: number,
+  catId: number,
+  seen: Set<string>,
+  municipio: string,
+  max: number,
+  bias: RegExp | null = null,
+): Promise<PlanItem[]> {
+  const list = await wpGet(
+    `/prestadores?zonas=${zonaId}&categorias_servicios=${catId}&per_page=20&_embed`,
+  ).catch(() => [] as WpItem[])
+  // Puntúa: primero las que coinciden con la preferencia del perfil, luego con imagen.
+  const rank = (p: WpItem) =>
+    (bias && bias.test(decode(p.title.rendered)) ? 2 : 0) + (imageOf(p) ? 1 : 0)
+  const withImg = [...list].sort((a, b) => rank(b) - rank(a))
+  const out: PlanItem[] = []
+  for (const p of withImg) {
+    if (out.length >= max) break
+    if (seen.has(p.link)) continue
+    seen.add(p.link)
+    out.push(toPlanItem(p, 'categorias_servicios', new Set([catId]), municipio))
+  }
+  return out
+}
+
+/* Comercios locales del directorio "Es natural ayudar a Caldas" para un
+ * municipio (dato estático de esnaturalayudaracaldas.com, solo lectura). */
+function comerciosDe(slug: string, max: number): PlanComercio[] {
+  return comerciosSismoDe(slug)
+    .slice(0, max)
+    .map((c) => ({
+      negocio: c.negocio,
+      producto: c.producto,
+      categoria: c.categoria,
+      contacto: c.instagram || c.web || (c.tel ? `tel:${c.tel}` : ''),
+    }))
+}
+
 /* ------------------------------------------------------------------- POST */
 export async function POST(req: Request) {
   let body: PlanRequest
@@ -271,6 +339,35 @@ export async function POST(req: Request) {
 
   const lang: 'es' | 'en' = body.lang === 'en' ? 'en' : 'es'
   const compania = typeof body.compania === 'string' ? body.compania : null
+
+  // --- Preferencias adicionales del perfil (preguntas 4–8 del demo) ---
+  const str = (v: unknown) => (typeof v === 'string' && v ? v : null)
+  const ritmo = str(body.ritmo)
+  const esfuerzo = str(body.esfuerzo)
+  const alojamiento = str(body.alojamiento)
+  const sabores = str(body.sabores)
+  const transporte = str(body.transporte)
+
+  // Ritmo → nº de planes por día.
+  const maxItems = ritmo === 'tranquilo' ? 2 : ritmo === 'intenso' ? 4 : 3
+
+  // Alojamiento → sesga qué ficha de Alojamiento se muestra (por palabras del título).
+  const alojBias =
+    alojamiento === 'pueblo'
+      ? /hotel|hostal|hospedaje|boutique|posada|casa/i
+      : alojamiento === 'finca'
+        ? /finca|glamping|glamp|campestre|caba|eco|hacienda|domo|carpa|tent|lodge|granja/i
+        : null
+
+  // Sabores → sesga qué ficha de Gastronomía se muestra.
+  const saboresBias =
+    sabores === 'dulce'
+      ? /dulce|postre|reposter|paster|panader|pan de|bizcoch|choco|helad|caf(é|e)/i
+      : sabores === 'cafe'
+        ? /caf(é|e)|coffee|tost|grano|barista|catac/i
+        : sabores === 'tradicional'
+          ? /restaurante|fond|saz(ó|o)n|t(í|i)pic|parrilla|asad|cocina|arrier|comida/i
+          : null
 
   // Municipios elegidos por el usuario (válidos); si no eligió, modo sorpresa.
   const picked = (Array.isArray(body.municipios) ? body.municipios : []).filter((m) => ZONA_ID[m])
@@ -288,11 +385,30 @@ export async function POST(req: Request) {
   try {
     const days: PlanDay[] = []
     const seen = new Set<string>()
+    const seenMunis = new Set<string>()
     for (let d = 0; d < perDay.length; d++) {
       const slug = perDay[d]!
       const muniLabel = ZONA_LABEL[slug] ?? slug
-      const items = await itemsForMuni(ZONA_ID[slug]!, wantTipos, seen, muniLabel)
-      days.push({ n: d + 1, municipio: muniLabel, items })
+      const zonaId = ZONA_ID[slug]!
+      const items = await itemsForMuni(zonaId, wantTipos, seen, muniLabel, { maxItems, esfuerzo })
+      // Con operador turístico: suma una agencia local del municipio al plan del día.
+      if (transporte === 'operador') {
+        const ag = await prestadoresForCat(zonaId, CAT_AGENCIAS, seen, muniLabel, 1)
+        items.push(...ag)
+      }
+      // Capa de gastronomía y economía del visitante (contenido real + dato curado).
+      const [comer, dormir] = await Promise.all([
+        prestadoresForCat(zonaId, CAT_GASTRONOMIA, seen, muniLabel, 2, saboresBias),
+        prestadoresForCat(zonaId, CAT_ALOJAMIENTO, seen, muniLabel, 2, alojBias),
+      ])
+      const g = GASTRONOMIA_POR_SLUG[slug]
+      const plato = g
+        ? { plato: g.plato, nota: g.nota, foto: FOTO_POR_SLUG[slug] ?? null }
+        : null
+      // El directorio del sismo solo la primera vez que aparece el municipio.
+      const comercios = seenMunis.has(slug) ? [] : comerciosDe(slug, 3)
+      seenMunis.add(slug)
+      days.push({ n: d + 1, municipio: muniLabel, items, plato, comer, dormir, comercios })
     }
 
     if (!note && days.every((dd) => dd.items.length === 0)) {
@@ -305,16 +421,40 @@ export async function POST(req: Request) {
         : 'Algunos días muestran menos actividades porque el catálogo aún tiene pocas fichas para ese municipio.')
     }
 
+    // Nota según cómo se mueve el viajero.
+    const moveNote =
+      transporte === 'publico'
+        ? lang === 'en'
+          ? 'You travel by public transport: check intercity bus schedules between these towns in advance.'
+          : 'Viajas en transporte público: revisa con antelación los horarios de buses intermunicipales entre estos municipios.'
+        : transporte === 'operador'
+          ? lang === 'en'
+            ? 'Each day includes a local tour operator so you can book the logistics with them.'
+            : 'Cada día incluye un operador turístico local para que coordines con él la logística.'
+          : null
+    if (moveNote) note = note ? `${note} ${moveNote}` : moveNote
+
     // Narrativa: IA si hay ANTHROPIC_API_KEY; si no o si falla, fallback por reglas.
-    const { intro, aiNarrative } = await narrate(days, intereses, compania, lang)
+    const { intro, aiNarrative } = await narrate(days, intereses, compania, lang, {
+      ritmo, esfuerzo, alojamiento, sabores, transporte,
+    })
 
     // Enlaces para compartir.
     const uniqueMunis = [...new Set(days.map((d) => d.municipio))]
     const mapsAllUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(uniqueMunis.join(', ') + ', Caldas, Colombia')}`
     const shareText = buildShareText(days, intro, uniqueMunis, lang)
 
+    // Mapa embebido (sin API key). Con 1 municipio: un marcador. Con 2+: la ruta
+    // en coche que los une, con cada municipio señalado (A, B, C…) y las
+    // distancias entre ellos — así el turista ve qué tan lejos está cada uno.
+    const q = (m: string) => encodeURIComponent(`${m}, Caldas, Colombia`)
+    const mapsEmbedUrl =
+      uniqueMunis.length <= 1
+        ? `https://www.google.com/maps?q=${q(uniqueMunis[0] ?? 'Caldas, Colombia')}&z=9&output=embed`
+        : `https://www.google.com/maps?saddr=${q(uniqueMunis[0]!)}&daddr=${uniqueMunis.slice(1).map(q).join('+to:')}&output=embed`
+
     const payload: PlanResponse = {
-      days, usedInterests: intereses, note, intro, shareText, mapsAllUrl, aiNarrative,
+      days, usedInterests: intereses, note, intro, shareText, mapsAllUrl, mapsEmbedUrl, aiNarrative,
     }
     return NextResponse.json(payload)
   } catch (e) {
@@ -335,6 +475,13 @@ async function narrate(
   intereses: string[],
   compania: string | null,
   lang: 'es' | 'en',
+  prefs: {
+    ritmo: string | null
+    esfuerzo: string | null
+    alojamiento: string | null
+    sabores: string | null
+    transporte: string | null
+  } = { ritmo: null, esfuerzo: null, alojamiento: null, sabores: null, transporte: null },
 ): Promise<{ intro: string | null; aiNarrative: boolean }> {
   // Fallback por reglas (siempre disponible).
   const ruleFallback = (): { intro: string | null; aiNarrative: false } => {
@@ -363,6 +510,8 @@ async function narrate(
       day: d.n,
       town: d.municipio,
       items: d.items.map((i) => ({ title: i.title, type: i.tipo })),
+      typicalDish: d.plato?.plato ?? null,
+      eat: (d.comer ?? []).map((i) => i.title),
     }))
     const langName = lang === 'en' ? 'English' : 'Spanish'
     const system =
@@ -371,8 +520,16 @@ async function narrate(
       `do NOT invent places, prices, hours or facts. If a day has no items, say it is a free/open day. ` +
       `Return STRICT JSON ONLY (no markdown), shape: ` +
       `{"intro": string (<=2 sentences), "days": [{"day": number, "line": string (1 sentence)}]}.`
+    const prefLine = [
+      prefs.ritmo && `pace: ${prefs.ritmo}`,
+      prefs.esfuerzo && `physical effort: ${prefs.esfuerzo}`,
+      prefs.alojamiento && `lodging: ${prefs.alojamiento}`,
+      prefs.sabores && `food focus: ${prefs.sabores}`,
+      prefs.transporte && `transport: ${prefs.transporte}`,
+    ].filter(Boolean).join(', ')
     const user =
       `Traveler interests: ${intereses.join(', ') || 'general'}. Company: ${compania || 'unspecified'}.\n` +
+      (prefLine ? `Preferences: ${prefLine}.\n` : '') +
       `Listings (use only these):\n${JSON.stringify(facts)}`
 
     const callGroq = async (model: string) => {
@@ -434,6 +591,8 @@ function buildShareText(days: PlanDay[], intro: string | null, munis: string[], 
     lines.push(`${L ? 'Day' : 'Día'} ${d.n} · ${d.municipio}`)
     if (d.items.length === 0) lines.push(`  - ${L ? '(free day)' : '(día libre)'}`)
     for (const it of d.items) lines.push(`  - ${it.title} (${it.tipo})`)
+    if (d.plato) lines.push(`  ${L ? 'Eat' : 'Comer'}: ${d.plato.plato}`)
+    for (const it of d.comer ?? []) lines.push(`  - ${it.title} (${it.tipo})`)
     lines.push('')
   }
   lines.push(L ? 'Built with Caldas es Natural · esnatural.caldas.gov.co' : 'Armado con Caldas es Natural · esnatural.caldas.gov.co')

@@ -3,10 +3,12 @@ import type { SlideDef } from '@/lib/slides'
 import Cover from './01-cover'
 import Oportunidad from './02-oportunidad'
 import Propuesta from './03-propuesta'
+import Gastronomia from './03b-gastronomia'
 import Diagnostico from './04-diagnostico'
 import RecorridoVisitante from './05-recorrido-visitante'
 import RecorridoFuncionario from './06-recorrido-funcionario'
 import Funcionalidades from './07-funcionalidades'
+import Fuentes from './07b-fuentes'
 import Agentes from './08-agentes'
 import Alcance from './09-alcance'
 import Cronograma from './10-cronograma'
@@ -21,10 +23,12 @@ export const slides: SlideDef[] = [
   { id: 'cover', label: 'Portada', Component: Cover },
   { id: 'oportunidad', label: 'La oportunidad', Component: Oportunidad },
   { id: 'propuesta', label: 'Qué proponemos', Component: Propuesta },
+  { id: 'gastronomia', label: 'La capa se amplía', Component: Gastronomia },
   { id: 'diagnostico', label: 'Diagnóstico', Component: Diagnostico },
   { id: 'recorrido-visitante', label: 'Recorrido del visitante', Component: RecorridoVisitante },
   { id: 'recorrido-funcionario', label: 'Recorrido del funcionario', Component: RecorridoFuncionario },
   { id: 'funcionalidades', label: 'Funcionalidades', Component: Funcionalidades },
+  { id: 'fuentes', label: 'De dónde sale el dato', Component: Fuentes },
   { id: 'agentes', label: 'Agentes de IA', Component: Agentes },
   { id: 'alcance', label: 'Alcance', Component: Alcance },
   { id: 'cronograma', label: 'Cronograma', Component: Cronograma },

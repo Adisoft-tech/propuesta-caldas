@@ -44,3 +44,12 @@ Para proyectar: abre en el navegador y presiona **F** para pantalla completa.
 
 El contenido cumple las reglas de la propuesta: sin datos inventados, límite de
 alcance declarado (no cotiza / no reserva) y cifras económicas auditables.
+
+## Capa de gastronomía y economía del visitante
+
+Ampliación documentada en [`PROPUESTA-GASTRONOMIA.md`](PROPUESTA-GASTRONOMIA.md):
+plato típico por municipio (`lib/gastronomia.ts`, con fuentes), fichas reales de
+Gastronomía y Alojamiento del catálogo, señales de demanda para hoteles y
+operadores (6º agente) y el directorio del sismo *Es natural ayudar a Caldas*
+(`lib/comercios-sismo.ts`, 63 comercios en 14 municipios). Visible en `/demo` y en
+las slides "La capa se amplía" y "De dónde sale el dato".

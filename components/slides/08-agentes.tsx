@@ -8,6 +8,7 @@ import {
   Route,
   SearchCheck,
   ShieldCheck,
+  TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
 import { SlideShell } from '@/components/ui/SlideShell'
@@ -19,7 +20,7 @@ const AGENTES: { n: string; icon: LucideIcon; title: string; desc: string }[] = 
     n: '01',
     icon: UserCog,
     title: 'Perfilado',
-    desc: 'Convierte las 4 respuestas del visitante en un perfil de sesión que orienta todo el recorrido.',
+    desc: 'Convierte las 9 respuestas del visitante en un perfil de sesión que orienta todo el recorrido.',
   },
   {
     n: '02',
@@ -45,6 +46,12 @@ const AGENTES: { n: string; icon: LucideIcon; title: string; desc: string }[] = 
     title: 'Análisis de brechas',
     desc: 'Cruza la demanda observada contra la oferta publicada por municipio.',
   },
+  {
+    n: '06',
+    icon: TrendingUp,
+    title: 'Señales de demanda',
+    desc: 'Lee webs de hoteles y operadores, reservas y reseñas públicas; estima ocupación y estacionalidad por municipio.',
+  },
 ]
 
 export default function Slide() {
@@ -58,14 +65,15 @@ export default function Slide() {
         variants={fadeUp}
         className="max-w-[26ch] font-display text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[2.5rem]"
       >
-        Cinco agentes, todos anclados al <GradientText>catálogo</GradientText>.
+        Seis agentes, todos anclados al <GradientText>catálogo</GradientText>.
       </motion.h2>
 
       <motion.p variants={fadeUp} className="max-w-[70ch] text-lg leading-relaxed text-cloud/70">
-        Cada uno cumple una función precisa. Ninguno inventa: trabajan sobre las fichas reales.
+        Cada uno cumple una función precisa. Ninguno inventa: trabajan sobre las fichas reales y sobre fuentes
+        públicas citadas.
       </motion.p>
 
-      <motion.div variants={stagger} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <motion.div variants={stagger} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {AGENTES.map(({ n, icon: Icon, title, desc }) => (
           <Card key={n} variant="glass" className="flex flex-col gap-3 p-5">
             <div className="flex items-center justify-between">
@@ -90,8 +98,8 @@ export default function Slide() {
         </span>
         <p className="text-base leading-relaxed text-cloud/85">
           <span className="font-semibold text-ink">Anclaje obligatorio al contenido.</span> Si no hay respaldo
-          en el catálogo, el sistema lo declara en vez de inventar. Es una regla transversal a los cinco agentes,
-          no una opción de configuración.
+          en el catálogo o en una fuente citada, el sistema lo declara en vez de inventar. Es una regla
+          transversal a los seis agentes, no una opción de configuración.
         </p>
       </motion.div>
     </SlideShell>

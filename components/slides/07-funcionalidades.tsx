@@ -12,6 +12,10 @@ import {
   Languages,
   LayoutDashboard,
   FileBarChart,
+  UtensilsCrossed,
+  BedDouble,
+  HeartHandshake,
+  TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
 import { SlideShell } from '@/components/ui/SlideShell'
@@ -19,16 +23,20 @@ import { Kicker, GradientText } from '@/components/ui/primitives'
 import { fadeUp, popIn, stagger } from '@/lib/motion'
 
 const FUNCIONES: { icon: LucideIcon; text: string }[] = [
-  { icon: ClipboardList, text: 'Perfil en 4 preguntas, sin registro' },
+  { icon: ClipboardList, text: 'Perfil en 9 preguntas, sin registro' },
   { icon: Sparkles, text: 'Feed personalizado con explicación' },
   { icon: MessagesSquare, text: 'Asistente conversacional anclado al catálogo' },
   { icon: Route, text: 'Itinerarios de 2 a 5 días' },
+  { icon: UtensilsCrossed, text: 'Plato típico y restaurantes por municipio' },
+  { icon: BedDouble, text: 'Dónde dormir con fichas reales del catálogo' },
+  { icon: HeartHandshake, text: 'Directorio de comercio local afectado por el sismo' },
   { icon: MessageCircle, text: 'Compartir por WhatsApp' },
-  { icon: MapPin, text: 'Rutas en Google Maps' },
+  { icon: MapPin, text: 'Mapa de la ruta con cada municipio señalado y su distancia' },
   { icon: WifiOff, text: 'Itinerario sin conexión' },
   { icon: Languages, text: 'Respuesta bilingüe ES / EN' },
   { icon: LayoutDashboard, text: 'Tablero de inteligencia de destino' },
   { icon: FileBarChart, text: 'Informe de brechas por municipio' },
+  { icon: TrendingUp, text: 'Señales de demanda de hoteles y operadores' },
 ]
 
 export default function Slide() {

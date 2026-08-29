@@ -6,6 +6,16 @@ export type PlanRequest = {
   dias: number | null
   compania: string | null
   municipios: string[]
+  /** Ritmo del viaje: 'tranquilo' | 'equilibrado' | 'intenso' (planes por día). */
+  ritmo?: string | null
+  /** Esfuerzo físico: 'suave' | 'moderado' | 'exigente'. */
+  esfuerzo?: string | null
+  /** Alojamiento preferido: 'pueblo' | 'finca' | 'indiferente'. */
+  alojamiento?: string | null
+  /** Sabores buscados: 'tradicional' | 'dulce' | 'cafe' | 'todo'. */
+  sabores?: string | null
+  /** Cómo se mueve: 'propio' | 'publico' | 'operador'. */
+  transporte?: string | null
   /** Idioma para la narrativa y las notas ('es' | 'en'). Opcional. */
   lang?: 'es' | 'en'
 }
@@ -22,10 +32,35 @@ export type PlanItem = {
   mapsUrl: string
 }
 
+/** Comercio del directorio "Es natural ayudar a Caldas" (afectado por el sismo). */
+export type PlanComercio = {
+  negocio: string
+  producto: string
+  categoria: string
+  /** Enlace de contacto (WhatsApp del directorio, o Instagram, o web). */
+  contacto: string
+}
+
+/** Plato típico del municipio + fuente que lo documenta. */
+export type PlanPlato = {
+  plato: string
+  nota: string
+  /** Imagen de referencia del plato (no del restaurante), o null. */
+  foto?: string | null
+}
+
 export type PlanDay = {
   n: number
   municipio: string
   items: PlanItem[]
+  /** Plato típico del municipio (dato curado, no del catálogo). */
+  plato?: PlanPlato | null
+  /** Fichas reales de Gastronomía del catálogo para ese municipio. */
+  comer?: PlanItem[]
+  /** Fichas reales de Alojamiento del catálogo para ese municipio. */
+  dormir?: PlanItem[]
+  /** Comercios locales afectados por el sismo del 10-ago-2026 (directorio público). */
+  comercios?: PlanComercio[]
   /** Frase cálida del día (IA si hay API key; si no, resumen por reglas). */
   narrative?: string | null
 }
@@ -40,6 +75,8 @@ export type PlanResponse = {
   shareText: string
   /** Búsqueda combinada en Google Maps de los municipios del plan. */
   mapsAllUrl: string
+  /** URL para <iframe> de Google Maps (sin API key): marcador único o ruta A→B→C. */
+  mapsEmbedUrl: string
   /** true si la narrativa la redactó el modelo; false si es el fallback por reglas. */
   aiNarrative: boolean
 }

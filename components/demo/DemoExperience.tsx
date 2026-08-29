@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import {
   AnimatePresence,
@@ -14,9 +14,11 @@ import {
   Coffee, Droplets, Footprints, Compass, Landmark, UtensilsCrossed, Bird, Palette,
   User, Heart, Baby, Users, X, Check, RotateCcw, MapPin, ArrowRight,
   CalendarDays, Wand2, ExternalLink, AlertTriangle, Map, Share2, Copy,
+  Utensils, BedDouble, HeartHandshake, Store, Globe, Phone,
+  Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
   type LucideIcon,
 } from 'lucide-react'
-import type { PlanResponse } from '@/lib/plan'
+import type { PlanResponse, PlanItem, PlanComercio } from '@/lib/plan'
 
 /* ---------------------------------------------------------------- i18n */
 type Lang = 'es' | 'en'
@@ -27,10 +29,10 @@ const t = {
     reset: 'Reiniciar demo',
     langLabel: 'Cambiar idioma',
     introTitle: 'Arma tu viaje por Caldas',
-    introSub: 'Cuatro preguntas, sin registro. Eliges lo que te gusta y te armamos el plan.',
+    introSub: 'Nueve preguntas rápidas, sin registro. Eliges lo que te gusta y te armamos el plan.',
     start: 'Empezar',
-    introTime: 'Te toma unos 20 segundos',
-    q1Kicker: 'Pregunta 1 de 4',
+    introTime: 'Te toma menos de un minuto',
+    q1Kicker: 'Pregunta 1 de 9',
     q1Title: '¿Qué planes te provocan?',
     q1Help: 'Marca a la derecha lo que te gusta, a la izquierda lo que no.',
     like: 'Me gusta',
@@ -45,6 +47,16 @@ const t = {
     days: 'días',
     q3Title: '¿Con quién viajas?',
     q3Hint: 'Toca una opción',
+    qRitmoTitle: '¿A qué ritmo quieres ir?',
+    qRitmoHint: 'Cuántas cosas por día',
+    qEsfuerzoTitle: '¿Cuánto esfuerzo físico?',
+    qEsfuerzoHint: 'Para calibrar caminatas y aventura',
+    qAlojTitle: '¿Dónde prefieres dormir?',
+    qAlojHint: 'Elegimos el alojamiento acorde',
+    qSaboresTitle: '¿Qué sabores buscas?',
+    qSaboresHint: 'Para el plato y los restaurantes',
+    qTransporteTitle: '¿Cómo te vas a mover?',
+    qTransporteHint: 'Ajustamos la ruta y las recomendaciones',
     q4Title: '¿A qué municipios quieres ir?',
     q4Hint: 'Elige uno o varios, o déjate sorprender',
     continue: 'Continuar',
@@ -77,16 +89,27 @@ const t = {
     share: 'Compartir por WhatsApp',
     copy: 'Copiar plan',
     copied: '¡Copiado!',
-    mapsAll: 'Ver municipios en el mapa',
+    mapsAll: 'Abrir la ruta en Google Maps',
+    mapTitle: 'Los municipios de tu ruta',
+    mapHint: 'Cada municipio señalado y la distancia entre ellos',
+    typicalDish: 'Plato típico',
+    dishPhotoRef: 'Imagen de referencia',
+    eatTitle: 'Dónde comer',
+    stayTitle: 'Dónde dormir',
+    sismoTitle: 'Comercios afectados por el sismo',
+    sismoHelp: 'Del directorio Es natural ayudar a Caldas — apóyalos comprando local',
+    support: 'Apoyar',
+    catalogGastro: 'Fichas de Gastronomía y Alojamiento del catálogo',
+    footerGastro: 'Prototipo · Adisoft · fichas reales del catálogo + plato típico por municipio + directorio del sismo',
   },
   en: {
     reset: 'Restart demo',
     langLabel: 'Change language',
     introTitle: 'Plan your trip through Caldas',
-    introSub: 'Four questions, no sign-up. Pick what you like and we build your plan.',
+    introSub: 'Nine quick questions, no sign-up. Pick what you like and we build your plan.',
     start: 'Start',
-    introTime: 'Takes about 20 seconds',
-    q1Kicker: 'Question 1 of 4',
+    introTime: 'Takes under a minute',
+    q1Kicker: 'Question 1 of 9',
     q1Title: 'What plans appeal to you?',
     q1Help: 'Mark right what you like, left what you don’t.',
     like: 'Like',
@@ -101,6 +124,16 @@ const t = {
     days: 'days',
     q3Title: 'Who are you traveling with?',
     q3Hint: 'Tap an option',
+    qRitmoTitle: 'What pace do you want?',
+    qRitmoHint: 'How much to fit per day',
+    qEsfuerzoTitle: 'How much physical effort?',
+    qEsfuerzoHint: 'To calibrate hikes and adventure',
+    qAlojTitle: 'Where do you prefer to sleep?',
+    qAlojHint: 'We pick lodging accordingly',
+    qSaboresTitle: 'What flavors are you after?',
+    qSaboresHint: 'For the dish and the restaurants',
+    qTransporteTitle: 'How will you get around?',
+    qTransporteHint: 'We adjust the route and picks',
     q4Title: 'Which towns do you want to visit?',
     q4Hint: 'Pick one or more, or let us surprise you',
     continue: 'Continue',
@@ -133,7 +166,18 @@ const t = {
     share: 'Share on WhatsApp',
     copy: 'Copy plan',
     copied: 'Copied!',
-    mapsAll: 'View towns on the map',
+    mapsAll: 'Open the route in Google Maps',
+    mapTitle: 'The towns on your route',
+    mapHint: 'Every town pinned, with the distance between them',
+    typicalDish: 'Typical dish',
+    dishPhotoRef: 'Reference image',
+    eatTitle: 'Where to eat',
+    stayTitle: 'Where to stay',
+    sismoTitle: 'Businesses hit by the earthquake',
+    sismoHelp: 'From the Es natural ayudar a Caldas directory — support them by buying local',
+    support: 'Support',
+    catalogGastro: 'Gastronomy and Lodging listings from the catalog',
+    footerGastro: 'Prototype · Adisoft · real catalog listings + typical dish per town + earthquake directory',
   },
 }
 type Dict = typeof t['es']
@@ -162,6 +206,33 @@ const COMPANIA: Opcion[] = [
   { id: 'amigos', label: { es: 'Con amigos', en: 'With friends' }, icon: Users },
 ]
 
+const RITMO: Opcion[] = [
+  { id: 'tranquilo', label: { es: 'Tranquilo · 2 planes al día', en: 'Relaxed · 2 stops a day' }, icon: Coffee },
+  { id: 'equilibrado', label: { es: 'Equilibrado · 3 planes al día', en: 'Balanced · 3 stops a day' }, icon: Activity },
+  { id: 'intenso', label: { es: 'Intenso · 4 planes al día', en: 'Packed · 4 stops a day' }, icon: Zap },
+]
+const ESFUERZO: Opcion[] = [
+  { id: 'suave', label: { es: 'Suave · sin caminatas largas', en: 'Easy · no long hikes' }, icon: Feather },
+  { id: 'moderado', label: { es: 'Moderado', en: 'Moderate' }, icon: Footprints },
+  { id: 'exigente', label: { es: 'Exigente · trekking y aventura', en: 'Demanding · trekking and adventure' }, icon: Mountain },
+]
+const ALOJAMIENTO: Opcion[] = [
+  { id: 'pueblo', label: { es: 'Hotel en el pueblo', en: 'Hotel in town' }, icon: BedDouble },
+  { id: 'finca', label: { es: 'Finca, glamping o cabaña', en: 'Farm, glamping or cabin' }, icon: TreePine },
+  { id: 'indiferente', label: { es: 'Me es indiferente', en: 'No preference' }, icon: Shuffle },
+]
+const SABORES: Opcion[] = [
+  { id: 'tradicional', label: { es: 'Cocina tradicional', en: 'Traditional cooking' }, icon: UtensilsCrossed },
+  { id: 'dulce', label: { es: 'Dulces y repostería', en: 'Sweets and baking' }, icon: Cookie },
+  { id: 'cafe', label: { es: 'Café de especialidad', en: 'Specialty coffee' }, icon: Coffee },
+  { id: 'todo', label: { es: 'De todo un poco', en: 'A bit of everything' }, icon: Sparkles },
+]
+const TRANSPORTE: Opcion[] = [
+  { id: 'propio', label: { es: 'Carro propio', en: 'Own car' }, icon: Car },
+  { id: 'publico', label: { es: 'Transporte público', en: 'Public transport' }, icon: Bus },
+  { id: 'operador', label: { es: 'Con un operador turístico', en: 'With a tour operator' }, icon: Compass },
+]
+
 // Municipios reconocibles de Caldas (muestra ilustrativa; en producción, catálogo de los 27).
 // Los nombres se mantienen iguales en ambos idiomas.
 type Muni = { id: string; label: string; img?: string }
@@ -181,11 +252,28 @@ const MUNICIPIOS: Muni[] = [
   { id: 'la-dorada', label: 'La Dorada' },
 ]
 
-type Profile = { intereses: string[]; dias: number | null; compania: string | null; municipios: string[] }
-const EMPTY: Profile = { intereses: [], dias: null, compania: null, municipios: [] }
+type Profile = {
+  intereses: string[]
+  dias: number | null
+  compania: string | null
+  ritmo: string | null
+  esfuerzo: string | null
+  alojamiento: string | null
+  sabores: string | null
+  transporte: string | null
+  municipios: string[]
+}
+const EMPTY: Profile = {
+  intereses: [], dias: null, compania: null, ritmo: null, esfuerzo: null,
+  alojamiento: null, sabores: null, transporte: null, municipios: [],
+}
 
-type Step = 'intro' | 'intereses' | 'dias' | 'compania' | 'municipios' | 'resultado'
-const QUESTION_STEPS: Step[] = ['intereses', 'dias', 'compania', 'municipios']
+type Step =
+  | 'intro' | 'intereses' | 'dias' | 'compania' | 'ritmo' | 'esfuerzo'
+  | 'alojamiento' | 'sabores' | 'transporte' | 'municipios' | 'resultado'
+const QUESTION_STEPS: Step[] = [
+  'intereses', 'dias', 'compania', 'ritmo', 'esfuerzo', 'alojamiento', 'sabores', 'transporte', 'municipios',
+]
 
 /* ================================================================== Root */
 export default function DemoExperience() {
@@ -308,6 +396,86 @@ export default function DemoExperience() {
                 selected={profile.compania}
                 onPick={(id) => {
                   setProfile((p) => ({ ...p, compania: id }))
+                  setStep('ritmo')
+                }}
+              />
+            )}
+
+            {step === 'ritmo' && (
+              <ChoiceStep
+                title={T.qRitmoTitle}
+                hint={T.qRitmoHint}
+                columns={1}
+                compact
+                options={RITMO}
+                lang={lang}
+                selected={profile.ritmo}
+                onPick={(id) => {
+                  setProfile((p) => ({ ...p, ritmo: id }))
+                  setStep('esfuerzo')
+                }}
+              />
+            )}
+
+            {step === 'esfuerzo' && (
+              <ChoiceStep
+                title={T.qEsfuerzoTitle}
+                hint={T.qEsfuerzoHint}
+                columns={1}
+                compact
+                options={ESFUERZO}
+                lang={lang}
+                selected={profile.esfuerzo}
+                onPick={(id) => {
+                  setProfile((p) => ({ ...p, esfuerzo: id }))
+                  setStep('alojamiento')
+                }}
+              />
+            )}
+
+            {step === 'alojamiento' && (
+              <ChoiceStep
+                title={T.qAlojTitle}
+                hint={T.qAlojHint}
+                columns={1}
+                compact
+                options={ALOJAMIENTO}
+                lang={lang}
+                selected={profile.alojamiento}
+                onPick={(id) => {
+                  setProfile((p) => ({ ...p, alojamiento: id }))
+                  setStep('sabores')
+                }}
+              />
+            )}
+
+            {step === 'sabores' && (
+              <ChoiceStep
+                title={T.qSaboresTitle}
+                hint={T.qSaboresHint}
+                columns={1}
+                compact
+                options={SABORES}
+                lang={lang}
+                selected={profile.sabores}
+                onPick={(id) => {
+                  setProfile((p) => ({ ...p, sabores: id }))
+                  setStep('transporte')
+                }}
+              />
+            )}
+
+            {step === 'transporte' && (
+              <ChoiceStep
+                title={T.qTransporteTitle}
+                hint={T.qTransporteHint}
+                columns={1}
+                compact
+                options={TRANSPORTE}
+                lang={lang}
+                selected={profile.transporte}
+                onPick={(id) => {
+                  setProfile((p) => ({ ...p, transporte: id }))
                   setStep('municipios')
                 }}
               />
@@ -340,7 +508,7 @@ export default function DemoExperience() {
 
       {/* Pie */}
       <div className={desktop ? 'px-8 pb-5 pt-1 text-center text-[0.72rem] text-cloud/55' : 'px-6 pb-4 pt-1 text-center text-[0.68rem] text-cloud/55'}>
-        {T.footer}
+        {T.footerGastro}
       </div>
     </>
   )
@@ -742,6 +910,7 @@ function ChoiceStep({
   onPick,
   columns,
   lang,
+  compact = false,
 }: {
   title: string
   hint: string
@@ -750,6 +919,8 @@ function ChoiceStep({
   onPick: (id: string) => void
   columns: number
   lang: Lang
+  /** Filas horizontales compactas en una columna (para preguntas con 3–4 opciones). */
+  compact?: boolean
 }) {
   return (
     <div className="flex h-full flex-col">
@@ -759,7 +930,9 @@ function ChoiceStep({
       </div>
 
       <motion.div
-        className={`grid flex-1 content-center gap-3 ${columns === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}
+        className={`grid flex-1 content-center ${compact ? 'gap-2.5' : 'gap-3'} ${
+          compact ? 'grid-cols-1' : columns === 2 ? 'grid-cols-2' : 'grid-cols-1'
+        }`}
         initial="hidden"
         animate="show"
         variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
@@ -776,20 +949,26 @@ function ChoiceStep({
                 show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } },
               }}
               whileTap={{ scale: 0.96 }}
-              className={`group flex min-h-[44px] cursor-pointer flex-col items-start gap-3 rounded-2xl border p-5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
+              className={`group flex min-h-[44px] cursor-pointer border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
+                compact
+                  ? 'flex-row items-center gap-3 rounded-2xl p-3.5'
+                  : 'flex-col items-start gap-3 rounded-2xl p-5'
+              } ${
                 active
                   ? 'border-accent bg-accent text-white shadow-md'
                   : 'border-black/[0.08] bg-white text-ink hover:border-accent/40 hover:shadow-sm'
               }`}
             >
               <span
-                className={`grid h-11 w-11 place-items-center rounded-xl transition ${
-                  active ? 'bg-white/20 text-white' : 'bg-accent/10 text-accent'
-                }`}
+                className={`grid shrink-0 place-items-center rounded-xl transition ${
+                  compact ? 'h-10 w-10' : 'h-11 w-11'
+                } ${active ? 'bg-white/20 text-white' : 'bg-accent/10 text-accent'}`}
               >
                 <Icon className="h-5 w-5" />
               </span>
-              <span className="font-display text-lg leading-tight">{label[lang]}</span>
+              <span className={`font-display leading-tight ${compact ? 'text-[1.02rem]' : 'text-lg'}`}>
+                {label[lang]}
+              </span>
             </motion.button>
           )
         })}
@@ -1037,55 +1216,53 @@ function Result({
                 {day.items.length === 0 ? (
                   <p className="px-3.5 py-3 text-[0.8rem] text-cloud/60">{T.emptyDay}</p>
                 ) : (
-                  <ul className="divide-y divide-black/[0.05]">
-                    {day.items.map((item) => (
-                      <li key={item.link} className="flex items-center gap-3 px-3 py-2.5">
-                        <a
-                          href={item.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg transition hover:bg-accent/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                          aria-label={`${T.viewSheet}: ${item.title}`}
-                        >
-                          <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent/10 text-accent">
-                            {item.image ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={item.image}
-                                alt=""
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <MapPin className="h-5 w-5" />
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-display text-[0.92rem] leading-tight text-ink">
-                              {item.title}
-                            </span>
-                            <span className="mt-1 flex items-center gap-1.5">
-                              <span className="inline-block rounded-full bg-black/[0.04] px-2 py-0.5 text-[0.66rem] font-semibold text-cloud/70">
-                                {item.tipo}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-accent opacity-80 transition group-hover:opacity-100">
-                                {T.viewSheet} <ExternalLink className="h-3 w-3" />
-                              </span>
-                            </span>
-                          </span>
-                        </a>
-                        <a
-                          href={item.mapsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${T.maps}: ${item.title}`}
-                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-accent/25 bg-white text-accent transition hover:border-accent/60 hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-                        >
-                          <Map className="h-4 w-4" />
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                  <ItemRows items={day.items} T={T} />
+                )}
+
+                {/* Capa de gastronomía: plato típico del municipio (dato curado) */}
+                {day.plato && (
+                  <div className="border-t border-black/[0.06] bg-sun/[0.06] px-3.5 py-2.5">
+                    <div className="flex gap-3">
+                      {day.plato.foto && (
+                        <span className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-black/[0.05]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={day.plato.foto}
+                            alt={day.plato.plato}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-accent/70">
+                          <Utensils className="h-3 w-3" /> {T.typicalDish}
+                        </p>
+                        <p className="mt-0.5 font-display text-[0.92rem] leading-tight text-ink">{day.plato.plato}</p>
+                        <p className="mt-0.5 text-[0.74rem] leading-snug text-cloud/70">{day.plato.nota}</p>
+                        {day.plato.foto && (
+                          <p className="mt-1 text-[0.6rem] italic text-cloud/45">{T.dishPhotoRef}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Fichas reales de Gastronomía y Alojamiento del catálogo */}
+                {day.comer && day.comer.length > 0 && (
+                  <DaySection icon={Utensils} title={T.eatTitle}>
+                    <ItemRows items={day.comer} T={T} />
+                  </DaySection>
+                )}
+                {day.dormir && day.dormir.length > 0 && (
+                  <DaySection icon={BedDouble} title={T.stayTitle}>
+                    <ItemRows items={day.dormir} T={T} />
+                  </DaySection>
+                )}
+
+                {/* Directorio "Es natural ayudar a Caldas" (comercios del sismo) */}
+                {day.comercios && day.comercios.length > 0 && (
+                  <SismoBlock comercios={day.comercios} T={T} />
                 )}
               </motion.div>
             ))}
@@ -1094,6 +1271,25 @@ function Result({
               <p className="rounded-xl border border-accent/15 bg-accent/[0.05] px-3 py-2 text-[0.74rem] leading-snug text-cloud/70">
                 {state.plan.note}
               </p>
+            )}
+
+            {/* Mapa de Caldas con cada municipio recomendado señalado */}
+            {state.plan.mapsEmbedUrl && (
+              <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white">
+                <div className="flex items-center justify-between gap-2 bg-accent/[0.05] px-3.5 py-1.5">
+                  <p className="flex items-center gap-1.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-accent/70">
+                    <Map className="h-3 w-3" /> {T.mapTitle}
+                  </p>
+                  <p className="truncate text-[0.62rem] text-cloud/55">{T.mapHint}</p>
+                </div>
+                <iframe
+                  src={state.plan.mapsEmbedUrl}
+                  title={T.mapTitle}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="block h-56 w-full border-0"
+                />
+              </div>
             )}
 
             {/* Acciones del plan: compartir por WhatsApp y copiar */}
@@ -1135,6 +1331,108 @@ function Result({
       >
         <RotateCcw className="h-4 w-4" /> {T.startOver}
       </button>
+    </div>
+  )
+}
+
+/* Lista de fichas reales del catálogo (usada por itinerario, "comer" y "dormir"). */
+function ItemRows({ items, T }: { items: PlanItem[]; T: Dict }) {
+  return (
+    <ul className="divide-y divide-black/[0.05]">
+      {items.map((item) => (
+        <li key={item.link} className="flex items-center gap-3 px-3 py-2.5">
+          <a
+            href={item.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg transition hover:bg-accent/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label={`${T.viewSheet}: ${item.title}`}
+          >
+            <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent/10 text-accent">
+              {item.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+              ) : (
+                <MapPin className="h-5 w-5" />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-display text-[0.92rem] leading-tight text-ink">
+                {item.title}
+              </span>
+              <span className="mt-1 flex items-center gap-1.5">
+                <span className="inline-block rounded-full bg-black/[0.04] px-2 py-0.5 text-[0.66rem] font-semibold text-cloud/70">
+                  {item.tipo}
+                </span>
+                <span className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-accent opacity-80 transition group-hover:opacity-100">
+                  {T.viewSheet} <ExternalLink className="h-3 w-3" />
+                </span>
+              </span>
+            </span>
+          </a>
+          <a
+            href={item.mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${T.maps}: ${item.title}`}
+            className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-accent/25 bg-white text-accent transition hover:border-accent/60 hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+          >
+            <Map className="h-4 w-4" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* Encabezado de sección dentro de la tarjeta del día. */
+function DaySection({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return (
+    <div className="border-t border-black/[0.06]">
+      <p className="flex items-center gap-1.5 bg-accent/[0.05] px-3.5 py-1.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-accent/70">
+        <Icon className="h-3 w-3" /> {title}
+      </p>
+      {children}
+    </div>
+  )
+}
+
+/* Bloque del directorio "Es natural ayudar a Caldas": comercios locales del municipio. */
+function SismoBlock({ comercios, T }: { comercios: PlanComercio[]; T: Dict }) {
+  const iconFor = (c: string) =>
+    c.startsWith('tel:') ? Phone : c.includes('instagram.com') ? Store : Globe
+  return (
+    <div className="border-t border-black/[0.06] bg-magenta/[0.05] px-3.5 py-2.5">
+      <p className="flex items-center gap-1.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-magenta/80">
+        <HeartHandshake className="h-3 w-3" /> {T.sismoTitle}
+      </p>
+      <p className="mt-0.5 text-[0.72rem] leading-snug text-cloud/70">{T.sismoHelp}</p>
+      <ul className="mt-1.5 space-y-1.5">
+        {comercios.map((c) => {
+          const Icon = iconFor(c.contacto)
+          return (
+            <li key={c.negocio} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[0.82rem] font-semibold leading-tight text-ink">{c.negocio}</span>
+                <span className="block truncate text-[0.7rem] text-cloud/65">
+                  {c.categoria} · {c.producto}
+                </span>
+              </span>
+              {c.contacto && (
+                <a
+                  href={c.contacto}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${T.support}: ${c.negocio}`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-magenta/30 bg-white px-2.5 py-1 text-[0.68rem] font-semibold text-magenta transition hover:bg-magenta/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta"
+                >
+                  <Icon className="h-3 w-3" /> {T.support}
+                </a>
+              )}
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

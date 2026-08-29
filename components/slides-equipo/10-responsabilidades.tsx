@@ -11,7 +11,7 @@ const ROLES: { icon: LucideIcon; role: string; text: string }[] = [
   { icon: Boxes, role: 'Líder técnico / arquitecto', text: 'Diseño de la capa, decisiones de arquitectura, anclaje y control de costo de IA.' },
   { icon: Server, role: 'Backend / IA', text: 'Ingesta, indexación, agentes de IA e integración con la API REST.' },
   { icon: Smartphone, role: 'Frontend', text: 'Interfaz móvil primero: perfil, feed, chat, itinerarios, compartir y offline.' },
-  { icon: PenTool, role: 'Diseño de producto / UX', text: 'Recorrido del visitante, las 4 preguntas, explicaciones y accesibilidad.' },
+  { icon: PenTool, role: 'Diseño de producto / UX', text: 'Recorrido del visitante, las 9 preguntas, explicaciones y accesibilidad.' },
   { icon: TestTube2, role: 'QA', text: 'Pruebas por sprint, banco de preguntas del asistente y verificación de criterios.' },
 ]
 

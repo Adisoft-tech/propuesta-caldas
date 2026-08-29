@@ -4,6 +4,7 @@ import Portada from './01-portada'
 import Encargo from './02-encargo'
 import PuntoPartida from './03-punto-partida'
 import QueConstruimos from './04-que-construimos'
+import CapaGastronomia from './04b-capa-gastronomia'
 import Arquitectura from './05-arquitectura'
 import Agentes from './06-agentes'
 import ReglasTecnicas from './07-reglas-tecnicas'
@@ -22,6 +23,7 @@ export const slidesEquipo: SlideDef[] = [
   { id: 'encargo', label: 'El encargo', Component: Encargo },
   { id: 'punto-partida', label: 'Punto de partida', Component: PuntoPartida },
   { id: 'que-construimos', label: 'Qué construimos', Component: QueConstruimos },
+  { id: 'capa-gastronomia', label: 'Nueva capa · gastronomía', Component: CapaGastronomia },
   { id: 'arquitectura', label: 'Arquitectura', Component: Arquitectura },
   { id: 'agentes', label: 'Agentes de IA', Component: Agentes },
   { id: 'reglas', label: 'Reglas técnicas', Component: ReglasTecnicas },

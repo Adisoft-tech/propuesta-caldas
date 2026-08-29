@@ -7,7 +7,7 @@ import { Kicker, GradientText, Card } from '@/components/ui/primitives'
 import { fadeUp, popIn, stagger } from '@/lib/motion'
 
 const AGENTES: { n: string; icon: LucideIcon; name: string; text: string }[] = [
-  { n: '01', icon: UserCog, name: 'Perfilado', text: 'Convierte las 4 respuestas en un perfil de sesión que orienta el recorrido.' },
+  { n: '01', icon: UserCog, name: 'Perfilado', text: 'Convierte las 9 respuestas en un perfil de sesión que orienta el recorrido.' },
   { n: '02', icon: ListOrdered, name: 'Recomendación / ranking', text: 'Ordena las fichas según el perfil y explica por qué cada una aparece.' },
   { n: '03', icon: MessagesSquare, name: 'Conversacional (RAG)', text: 'Responde sobre fichas reales; declara cuando no tiene el dato.' },
   { n: '04', icon: Route, name: 'Itinerarios', text: 'Conecta municipios cercanos por subregión en recorridos de 2 a 5 días.' },
