@@ -83,6 +83,8 @@ type WpItem = {
   zonas?: number[]
   tipo_de_experiencia?: number[]
   categorias_servicios?: number[]
+  /** Advanced Custom Fields de la ficha (experiencia o prestador). Tipado laxo a propósito. */
+  acf?: Record<string, any>
   _embedded?: {
     'wp:featuredmedia'?: Array<{ source_url?: string }>
     'wp:term'?: WpTerm[][]
@@ -142,6 +144,16 @@ const REGION_ID: Record<string, number> = {
   // Magdalena Caldense
   'la-dorada': 8, victoria: 8, norcasia: 8, samana: 8,
 }
+/* Nombre humano de cada región (taxonomía `zonas`), con las mismas etiquetas
+ * que usa lib/gastronomia.ts en su campo `subregion`. */
+const REGION_LABEL: Record<number, string> = {
+  12: 'Centro Sur',
+  11: 'Norte',
+  9: 'Alto Occidente',
+  10: 'Bajo Occidente',
+  7: 'Alto Oriente',
+  8: 'Magdalena Caldense',
+}
 /* Ordena municipios agrupando por región (los de la misma región quedan juntos)
  * para que la ruta día a día sea geográficamente coherente. Mantiene el orden
  * relativo original dentro de cada región (estable). */
@@ -185,14 +197,107 @@ function tipoLabel(item: WpItem, taxonomy: string, want: Set<number>): string {
   const pref = terms.find((tr) => want.has(tr.id)) ?? terms[0]
   return pref ? decode(pref.name) : 'Experiencia'
 }
-function toPlanItem(item: WpItem, taxonomy: string, want: Set<number>, municipio: string): PlanItem {
+/* --- Enriquecimiento desde el objeto `acf` (Advanced Custom Fields) ---------
+ * Los valores del acf a veces llegan como cadena vacía "": se tratan como null.
+ * No se inventan datos: cada campo sale del acf real o de un fallback derivado. */
+const CAT_KIND: Record<number, PlanItem['kind']> = {
+  18: 'gastronomia', 19: 'alojamiento', 20: 'agencia',
+}
+function deriveKind(item: WpItem, taxonomy: string, catId: number | null): PlanItem['kind'] {
+  if (taxonomy === 'tipo_de_experiencia') return 'experiencia'
+  if (catId && CAT_KIND[catId]) return CAT_KIND[catId]!
+  for (const c of item.categorias_servicios ?? []) if (CAT_KIND[c]) return CAT_KIND[c]!
+  return 'agencia'
+}
+/** Cadena del acf: decodifica entidades, recorta, "" → null. */
+function acfStr(v: unknown): string | null {
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v)
+  if (typeof v !== 'string') return null
+  const t = decode(v).trim()
+  return t ? t : null
+}
+/** Número finito del acf (acepta number o string numérica), si no null. */
+function acfNum(v: unknown): number | null {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN
+  return Number.isFinite(n) ? n : null
+}
+
+type AcfEnrich = Pick<
+  PlanItem,
+  'kind' | 'lugar' | 'lat' | 'lng' | 'dificultad' | 'duracion' | 'rating' | 'tel' | 'whatsapp' | 'web' | 'desc'
+>
+
+function enrichFromAcf(acf: Record<string, any>, kind: PlanItem['kind'], municipio: string): AcfEnrich {
+  const out: AcfEnrich = {
+    kind,
+    lugar: `${municipio}, Caldas`,
+    lat: null, lng: null,
+    dificultad: null, duracion: null,
+    rating: null,
+    tel: null, whatsapp: null, web: null,
+    desc: null,
+  }
+
+  if (kind === 'experiencia') {
+    const ub = acf?.ubicacion
+    if (ub && typeof ub === 'object') {
+      // Algunas fichas tienen una URL de Google Maps pegada en `address`: se ignora.
+      const rawAddr = acfStr(ub.address)
+      const addr = (rawAddr && !/^https?:\/\//i.test(rawAddr) ? rawAddr : null) ?? acfStr(ub.name)
+      if (addr) out.lugar = addr
+      const lat = acfNum(ub.lat)
+      const lng = acfNum(ub.lng)
+      // Solo coordenadas dentro del recuadro de Colombia (hay fichas con lat/lng erróneos).
+      if (lat !== null && lng !== null && lat >= -4.5 && lat <= 13.5 && lng >= -82 && lng <= -66) {
+        out.lat = lat
+        out.lng = lng
+      }
+    }
+    out.dificultad = acfStr(acf?.dificultad)
+    out.duracion = acfStr(acf?.duracion)
+    const d = acfStr(acf?.descripcion_corta_experiencia)
+    out.desc = d ? (d.length > 160 ? `${d.slice(0, 159).trimEnd()}…` : d) : null
+  } else {
+    const dir = acfStr(acf?.direccion)
+    if (dir) out.lugar = dir
+    const r = acfNum(acf?.valoracion)
+    out.rating = r !== null && r > 0 && r <= 5 ? r : null
+    out.tel = acfStr(acf?.telefono)
+    const wa = typeof acf?.whatsapp === 'string' ? acf.whatsapp.trim() : ''
+    if (wa) {
+      if (/^https?:\/\//i.test(wa)) out.whatsapp = wa
+      else if (/wa\.me/i.test(wa)) out.whatsapp = `https://${wa.replace(/^\/+/, '')}`
+      else {
+        const digits = wa.replace(/\D/g, '')
+        out.whatsapp = digits ? `https://wa.me/${digits}` : null
+      }
+    }
+    const w = typeof acf?.web === 'string' ? acf.web.trim() : ''
+    out.web = w ? (/^https?:\/\//i.test(w) ? w : `https://${w}`) : null
+  }
+  return out
+}
+
+function toPlanItem(
+  item: WpItem,
+  taxonomy: string,
+  want: Set<number>,
+  municipio: string,
+  catId: number | null = null,
+): PlanItem {
   const title = decode(item.title.rendered)
+  const kind = deriveKind(item, taxonomy, catId)
+  const enrich = enrichFromAcf(item.acf ?? {}, kind, municipio)
   return {
     title,
     tipo: tipoLabel(item, taxonomy, want),
     link: item.link,
     image: imageOf(item),
-    mapsUrl: mapsUrlFor(title, municipio),
+    mapsUrl:
+      enrich.lat !== null && enrich.lng !== null
+        ? `https://www.google.com/maps/search/?api=1&query=${enrich.lat}%2C${enrich.lng}`
+        : mapsUrlFor(title, municipio),
+    ...enrich,
   }
 }
 
@@ -306,7 +411,7 @@ async function prestadoresForCat(
     if (out.length >= max) break
     if (seen.has(p.link)) continue
     seen.add(p.link)
-    out.push(toPlanItem(p, 'categorias_servicios', new Set([catId]), municipio))
+    out.push(toPlanItem(p, 'categorias_servicios', new Set([catId]), municipio, catId))
   }
   return out
 }
@@ -408,7 +513,8 @@ export async function POST(req: Request) {
       // El directorio del sismo solo la primera vez que aparece el municipio.
       const comercios = seenMunis.has(slug) ? [] : comerciosDe(slug, 3)
       seenMunis.add(slug)
-      days.push({ n: d + 1, municipio: muniLabel, items, plato, comer, dormir, comercios })
+      const subregion = REGION_LABEL[REGION_ID[slug] ?? -1]
+      days.push({ n: d + 1, municipio: muniLabel, subregion, items, plato, comer, dormir, comercios })
     }
 
     if (!note && days.every((dd) => dd.items.length === 0)) {
@@ -590,9 +696,9 @@ function buildShareText(days: PlanDay[], intro: string | null, munis: string[], 
   for (const d of days) {
     lines.push(`${L ? 'Day' : 'Día'} ${d.n} · ${d.municipio}`)
     if (d.items.length === 0) lines.push(`  - ${L ? '(free day)' : '(día libre)'}`)
-    for (const it of d.items) lines.push(`  - ${it.title} (${it.tipo})`)
+    for (const it of d.items) lines.push(`  - ${it.title} (${it.tipo}) · ${it.lugar}`)
     if (d.plato) lines.push(`  ${L ? 'Eat' : 'Comer'}: ${d.plato.plato}`)
-    for (const it of d.comer ?? []) lines.push(`  - ${it.title} (${it.tipo})`)
+    for (const it of d.comer ?? []) lines.push(`  - ${it.title} (${it.tipo}) · ${it.lugar}`)
     lines.push('')
   }
   lines.push(L ? 'Built with Caldas es Natural · esnatural.caldas.gov.co' : 'Armado con Caldas es Natural · esnatural.caldas.gov.co')

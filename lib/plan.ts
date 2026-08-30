@@ -30,6 +30,24 @@ export type PlanItem = {
   image: string | null
   /** Búsqueda en Google Maps ("<title>, <municipio>, Caldas"). Siempre presente. */
   mapsUrl: string
+  /** Qué clase de ficha es — para elegir el icono en la UI. */
+  kind: 'experiencia' | 'gastronomia' | 'alojamiento' | 'agencia'
+  /** Dónde queda: dirección del acf si existe, si no "Municipio, Caldas". Siempre presente. */
+  lugar: string
+  /** Coordenadas reales del acf (para un pin exacto en Maps), o null. */
+  lat: number | null
+  lng: number | null
+  /** Solo experiencias: dificultad y duración legibles, o null. */
+  dificultad: string | null
+  duracion: string | null
+  /** Solo prestadores: valoración 0–5 del catálogo, o null. */
+  rating: number | null
+  /** Contacto directo del acf (prestadores), o null. */
+  tel: string | null
+  whatsapp: string | null
+  web: string | null
+  /** Descripción corta del acf (1 frase), o null. */
+  desc: string | null
 }
 
 /** Comercio del directorio "Es natural ayudar a Caldas" (afectado por el sismo). */
@@ -52,6 +70,8 @@ export type PlanPlato = {
 export type PlanDay = {
   n: number
   municipio: string
+  /** Nombre de la subregión del municipio del día (Centro Sur, Norte, …). */
+  subregion?: string
   items: PlanItem[]
   /** Plato típico del municipio (dato curado, no del catálogo). */
   plato?: PlanPlato | null
