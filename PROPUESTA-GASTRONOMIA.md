@@ -6,6 +6,27 @@ demanda para hoteles y operadores** y el **directorio del sismo** como fuente de
 comercio local. Todo sobre lo ya construido — el mismo motor de deck y el mismo
 generador de itinerarios.
 
+## Rediseño de la experiencia `/demo` (2026-08)
+
+- **Sin panel izquierdo.** Se eliminó el `BrandPanel` ("Arma tu viaje por Caldas")
+  y el fork móvil/escritorio (`useIsDesktop`): un solo layout responsive en una
+  tarjeta ancha (`max-w-[1100px]`).
+- **Flujo de preguntas.** Stepper "Paso N de 9" con la etiqueta del paso, botón
+  **Atrás** que conserva lo respondido, y confirmación visual del toque antes de
+  avanzar.
+- **Resultados por día en columnas.** Fila horizontal de columnas (una por día)
+  con scroll horizontal y scroll interno por columna — se acaba el scroll vertical
+  infinito. Debajo, a todo el ancho: el mapa de la ruta y las acciones.
+- **Ubicación de cada lugar + iconos.** Cada ficha (actividad, restaurante,
+  hotel, agencia) muestra su **dirección** (o "Municipio, Caldas"), y las
+  experiencias muestran dificultad y duración; los prestadores, valoración y
+  contacto. Icono por tipo: experiencia, gastronomía, alojamiento, agencia.
+- **API enriquecida** (`PlanItem`): `kind`, `lugar`, `lat`/`lng` (pin exacto en
+  Google Maps cuando existe), `dificultad`, `duracion`, `rating`, `tel`/`whatsapp`/
+  `web`, `desc`; `PlanDay.subregion`. Todo del `acf` real del catálogo — sin
+  inventar. Una salvaguarda descarta coordenadas fuera de Colombia (el catálogo
+  tenía un mirador con lat/lng de Chipre).
+
 ## Qué se agregó
 
 ### 1. Gastronomía por municipio
