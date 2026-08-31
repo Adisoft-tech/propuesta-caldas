@@ -2,7 +2,14 @@ import { NextResponse } from 'next/server'
 import https from 'node:https'
 import type { PlanRequest, PlanResponse, PlanDay, PlanItem, PlanComercio } from '@/lib/plan'
 import { GASTRONOMIA_POR_SLUG, FOTO_POR_SLUG } from '@/lib/gastronomia'
-import { comerciosSismoDe } from '@/lib/comercios-sismo'
+import { comerciosSismoDe, tieneCanal } from '@/lib/comercios-sismo'
+import {
+  reactivacionDe,
+  municipiosPrioritarios,
+  resumenReactivacion,
+  NIVEL_LABEL,
+  MUNICIPIOS as RX_MUNICIPIOS,
+} from '@/lib/reactivacion'
 
 /* ============================================================================
  * GENERADOR DE PLAN REAL — Caldas es Natural
@@ -419,14 +426,28 @@ async function prestadoresForCat(
 /* Comercios locales del directorio "Es natural ayudar a Caldas" para un
  * municipio (dato estático de esnaturalayudaracaldas.com, solo lectura). */
 function comerciosDe(slug: string, max: number): PlanComercio[] {
-  return comerciosSismoDe(slug)
-    .slice(0, max)
-    .map((c) => ({
-      negocio: c.negocio,
-      producto: c.producto,
-      categoria: c.categoria,
-      contacto: c.instagram || c.web || (c.tel ? `tel:${c.tel}` : ''),
-    }))
+  // Prioriza los que conservan canal de venta (accionables) y varía el sector.
+  const list = [...comerciosSismoDe(slug)].sort(
+    (a, b) => (tieneCanal(b) ? 1 : 0) - (tieneCanal(a) ? 1 : 0),
+  )
+  const out: PlanComercio[] = []
+  const cats = new Set<string>()
+  for (const pass of [true, false]) {
+    for (const c of list) {
+      if (out.length >= max) break
+      if (out.some((o) => o.negocio === c.negocio)) continue
+      if (pass && cats.has(c.categoria)) continue
+      cats.add(c.categoria)
+      out.push({
+        negocio: c.negocio,
+        producto: c.producto,
+        categoria: c.categoria,
+        contacto: c.instagram || c.web || (c.tel ? `tel:${c.tel}` : ''),
+        cerrado: c.estadoDeclarado === 'cerrado',
+      })
+    }
+  }
+  return out
 }
 
 /* ------------------------------------------------------------------- POST */
@@ -476,13 +497,18 @@ export async function POST(req: Request) {
 
   // Municipios elegidos por el usuario (válidos); si no eligió, modo sorpresa.
   const picked = (Array.isArray(body.municipios) ? body.municipios : []).filter((m) => ZONA_ID[m])
+  // Modo sorpresa: prioriza los municipios con más comercio afectado por el sismo
+  // (dato real del directorio), dentro de los que sí tienen contenido de catálogo.
+  const surtido = [...DEFAULT_MUNIS].sort(
+    (a, b) => reactivacionDe(b).prioridad - reactivacionDe(a).prioridad,
+  )
   // Secuencia por región: agrupa municipios cercanos para una ruta coherente.
-  const base = sequenceByRegion(picked.length ? picked : DEFAULT_MUNIS)
+  const base = sequenceByRegion(picked.length ? picked : surtido)
   let note: string | null = picked.length
     ? null
     : lang === 'en'
-      ? 'Route suggested by Caldas es Natural based on your interests (you did not pick towns).'
-      : 'Ruta sugerida por Caldas es Natural según tus intereses (no elegiste municipios).'
+      ? 'Route prioritizing the towns with the most earthquake-hit businesses (Es natural ayudar a Caldas directory), based on your interests.'
+      : 'Ruta que prioriza los municipios con más comercio afectado por el sismo (directorio Es natural ayudar a Caldas), según tus intereses.'
 
   // Un municipio por día; si hay menos municipios que días, se reparten cíclicamente.
   const perDay: string[] = Array.from({ length: dias }, (_, d) => base[d % base.length]!)
@@ -514,7 +540,15 @@ export async function POST(req: Request) {
       const comercios = seenMunis.has(slug) ? [] : comerciosDe(slug, 3)
       seenMunis.add(slug)
       const subregion = REGION_LABEL[REGION_ID[slug] ?? -1]
-      days.push({ n: d + 1, municipio: muniLabel, subregion, items, plato, comer, dormir, comercios })
+      // Reactivación del municipio (motor lib/reactivacion.ts).
+      const rx = reactivacionDe(slug)
+      const impacto = {
+        comerciosAfectados: rx.directorio.afectados,
+        indice: rx.indice,
+        nivel: NIVEL_LABEL[rx.nivel],
+        prioridad: rx.prioridad,
+      }
+      days.push({ n: d + 1, municipio: muniLabel, subregion, items, plato, comer, dormir, comercios, impacto })
     }
 
     if (!note && days.every((dd) => dd.items.length === 0)) {
@@ -540,6 +574,40 @@ export async function POST(req: Request) {
           : null
     if (moveNote) note = note ? `${note} ${moveNote}` : moveNote
 
+    // --- Impacto del plan en la reactivación post-sismo ---
+    const uniqueSlugs = [...new Set(perDay)]
+    const rxBySlug = new Map(uniqueSlugs.map((s) => [s, reactivacionDe(s)]))
+    const afectadosEnRuta = uniqueSlugs.reduce((a, s) => a + (rxBySlug.get(s)?.directorio.afectados ?? 0), 0)
+    const municipiosAfectadosEnRuta = uniqueSlugs.filter((s) => (rxBySlug.get(s)?.directorio.afectados ?? 0) > 0).length
+    const indices = uniqueSlugs.map((s) => rxBySlug.get(s)?.indice).filter((x): x is number => x != null)
+    const cobs = uniqueSlugs.map((s) => rxBySlug.get(s)?.cobertura ?? 0)
+    const resumen = resumenReactivacion()
+    const sugeridos = municipiosPrioritarios()
+      .filter((s) => !uniqueSlugs.includes(s))
+      .slice(0, 3)
+      .map((s) => {
+        const m = RX_MUNICIPIOS.find((x) => x.slug === s)!
+        return { slug: s, municipio: m.municipio, afectados: reactivacionDe(s).directorio.afectados }
+      })
+    const impacto = {
+      comerciosAfectadosEnRuta: afectadosEnRuta,
+      municipiosAfectadosEnRuta,
+      totalMunicipiosEnRuta: uniqueSlugs.length,
+      indicePromedio: indices.length ? Math.round(indices.reduce((a, b) => a + b, 0) / indices.length) : null,
+      cobertura: Math.round((cobs.reduce((a, b) => a + b, 0) / (cobs.length || 1)) * 100) / 100,
+      fuentesConectadas: resumen.fuentesConectadas,
+      fuentesTotal: resumen.fuentesTotal,
+      sugeridos,
+    }
+    // Empujón si la selección del usuario no toca comercio afectado.
+    if (picked.length && municipiosAfectadosEnRuta === 0 && sugeridos.length) {
+      const nombres = sugeridos.map((s) => s.municipio).join(', ')
+      const push = lang === 'en'
+        ? `Your towns have no businesses in the earthquake directory; adding ${nombres} would put your visit toward the recovery.`
+        : `Tu selección no incluye municipios con comercio en el directorio del sismo; sumar ${nombres} haría que tu visita apoye la reactivación.`
+      note = note ? `${note} ${push}` : push
+    }
+
     // Narrativa: IA si hay ANTHROPIC_API_KEY; si no o si falla, fallback por reglas.
     const { intro, aiNarrative } = await narrate(days, intereses, compania, lang, {
       ritmo, esfuerzo, alojamiento, sabores, transporte,
@@ -560,7 +628,7 @@ export async function POST(req: Request) {
         : `https://www.google.com/maps?saddr=${q(uniqueMunis[0]!)}&daddr=${uniqueMunis.slice(1).map(q).join('+to:')}&output=embed`
 
     const payload: PlanResponse = {
-      days, usedInterests: intereses, note, intro, shareText, mapsAllUrl, mapsEmbedUrl, aiNarrative,
+      days, usedInterests: intereses, note, intro, shareText, mapsAllUrl, mapsEmbedUrl, aiNarrative, impacto,
     }
     return NextResponse.json(payload)
   } catch (e) {

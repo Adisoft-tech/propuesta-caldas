@@ -15,11 +15,11 @@ import {
   User, Heart, Baby, Users, X, Check, RotateCcw, MapPin, ArrowRight, ChevronLeft, ChevronRight,
   CalendarDays, Wand2, ExternalLink, AlertTriangle, Map, Share2, Copy,
   ChefHat, BedDouble, HeartHandshake, Store, Globe, Phone, MessageCircle,
-  Gauge, Clock, Star, Briefcase,
+  Gauge, Clock, Star, Briefcase, TrendingUp, Database,
   Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
   type LucideIcon,
 } from 'lucide-react'
-import type { PlanResponse, PlanItem, PlanDay, PlanComercio } from '@/lib/plan'
+import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
 
 /* Tokens de movimiento del proyecto (lib/motion.ts). */
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
@@ -107,6 +107,17 @@ const t = {
     whatsappLabel: 'WhatsApp',
     webLabel: 'Sitio web',
     phoneLabel: 'Teléfono',
+    /* --- Impacto / reactivación --- */
+    impactoTitle: 'Impacto de tu plan',
+    impactoRuta: (c: number, m: number) =>
+      `Tu ruta pasa por ${m} ${m === 1 ? 'municipio afectado' : 'municipios afectados'} por el sismo y ${c} ${c === 1 ? 'comercio' : 'comercios'} del directorio.`,
+    impactoIndice: 'Índice de reactivación de la ruta',
+    impactoSinDatos: 'sin datos suficientes aún',
+    impactoFuentes: (a: number, b: number) => `${a}/${b} fuentes oficiales conectadas`,
+    impactoSugeridos: 'Súmalos para apoyar más municipios',
+    verTablero: 'Ver el tablero de reactivación',
+    dayAfectados: (n: number) => `${n} ${n === 1 ? 'comercio afectado' : 'comercios afectados'}`,
+    comercioCerrado: 'Cerrado / evacuado',
   },
   en: {
     reset: 'Restart demo',
@@ -185,6 +196,16 @@ const t = {
     whatsappLabel: 'WhatsApp',
     webLabel: 'Website',
     phoneLabel: 'Phone',
+    impactoTitle: "Your plan's impact",
+    impactoRuta: (c: number, m: number) =>
+      `Your route passes through ${m} earthquake-hit ${m === 1 ? 'town' : 'towns'} and ${c} ${c === 1 ? 'business' : 'businesses'} from the directory.`,
+    impactoIndice: 'Recovery index of the route',
+    impactoSinDatos: 'not enough data yet',
+    impactoFuentes: (a: number, b: number) => `${a}/${b} official sources connected`,
+    impactoSugeridos: 'Add these to support more towns',
+    verTablero: 'Open the recovery dashboard',
+    dayAfectados: (n: number) => `${n} affected ${n === 1 ? 'business' : 'businesses'}`,
+    comercioCerrado: 'Closed / evacuated',
   },
 }
 type Dict = typeof t['es']
@@ -1230,6 +1251,8 @@ function Result({
               </p>
             )}
 
+            {state.plan.impacto && <ImpactoPanel impacto={state.plan.impacto} T={T} />}
+
             {/* Fila horizontal de columnas por día */}
             <div className="relative">
               <div className="flex h-[min(58vh,520px)] snap-x gap-3 overflow-x-auto overflow-y-hidden pb-2">
@@ -1351,15 +1374,24 @@ function DayColumn({
             <h3 className="truncate font-display text-[1.05rem] leading-tight text-ink">{day.municipio}</h3>
           </div>
         </div>
-        {day.subregion && (
-          <span className="mt-2 inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[0.64rem] font-semibold text-accent ring-1 ring-accent/20">
-            <MapPin className="h-3 w-3 shrink-0" aria-hidden />
-            <span className="truncate" title={day.subregion}>
-              <span className="sr-only">{T.regionLabel}: </span>
-              {day.subregion}
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {day.subregion && (
+            <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[0.64rem] font-semibold text-accent ring-1 ring-accent/20">
+              <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+              <span className="truncate" title={day.subregion}>
+                <span className="sr-only">{T.regionLabel}: </span>
+                {day.subregion}
+              </span>
             </span>
-          </span>
-        )}
+          )}
+          {day.impacto && day.impacto.comerciosAfectados > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-magenta/[0.08] px-2.5 py-0.5 text-[0.64rem] font-semibold text-magenta ring-1 ring-magenta/20">
+              <HeartHandshake className="h-3 w-3 shrink-0" aria-hidden />
+              {T.dayAfectados(day.impacto.comerciosAfectados)}
+              {day.impacto.indice != null && <span className="opacity-70"> · {day.impacto.indice}</span>}
+            </span>
+          )}
+        </div>
       </header>
 
       {/* Cuerpo con scroll propio: la fila de columnas queda siempre alineada */}
@@ -1586,7 +1618,14 @@ function SismoBlock({ comercios, T }: { comercios: PlanComercio[]; T: Dict }) {
           return (
             <li key={c.negocio} className="flex items-center gap-2">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[0.82rem] font-semibold leading-tight text-ink">{c.negocio}</span>
+                <span className="flex items-center gap-1.5">
+                  <span className="truncate text-[0.82rem] font-semibold leading-tight text-ink">{c.negocio}</span>
+                  {c.cerrado && (
+                    <span className="shrink-0 rounded-full bg-magenta/15 px-1.5 py-0.5 text-[0.56rem] font-bold uppercase tracking-wide text-magenta">
+                      {T.comercioCerrado}
+                    </span>
+                  )}
+                </span>
                 <span className="block truncate text-[0.7rem] text-cloud/65">
                   {c.categoria} · {c.producto}
                 </span>
@@ -1606,6 +1645,52 @@ function SismoBlock({ comercios, T }: { comercios: PlanComercio[]; T: Dict }) {
           )
         })}
       </ul>
+    </section>
+  )
+}
+
+/* Panel de impacto del plan en la reactivación post-sismo. */
+function ImpactoPanel({ impacto, T }: { impacto: PlanImpacto; T: Dict }) {
+  const hayAfectados = impacto.municipiosAfectadosEnRuta > 0
+  return (
+    <section className="rounded-xl border border-magenta/20 bg-magenta/[0.05] px-3.5 py-3">
+      <div className="flex items-start gap-2.5">
+        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-magenta/15 text-magenta">
+          <HeartHandshake className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-magenta/80">{T.impactoTitle}</p>
+          {hayAfectados ? (
+            <p className="mt-0.5 text-[0.82rem] leading-snug text-ink/85">
+              {T.impactoRuta(impacto.comerciosAfectadosEnRuta, impacto.municipiosAfectadosEnRuta)}
+            </p>
+          ) : (
+            <p className="mt-0.5 text-[0.82rem] leading-snug text-ink/85">
+              {T.impactoRuta(0, 0)}{' '}
+              {impacto.sugeridos.length > 0 && (
+                <span className="text-cloud/70">
+                  {T.impactoSugeridos}: {impacto.sugeridos.map((s) => s.municipio).join(', ')}.
+                </span>
+              )}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[0.72rem]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-semibold text-ink ring-1 ring-black/[0.06]">
+              <TrendingUp className="h-3 w-3 text-accent-bright" />
+              {T.impactoIndice}:{' '}
+              {impacto.indicePromedio != null ? (
+                <span className="text-accent">{impacto.indicePromedio}</span>
+              ) : (
+                <span className="text-cloud/55">{T.impactoSinDatos}</span>
+              )}
+            </span>
+            <span className="inline-flex items-center gap-1 text-cloud/55">
+              <Database className="h-3 w-3" />
+              {T.impactoFuentes(impacto.fuentesConectadas, impacto.fuentesTotal)}
+            </span>
+          </div>
+        </div>
+      </div>
     </section>
   )
 }

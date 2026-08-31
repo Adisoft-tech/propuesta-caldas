@@ -57,6 +57,31 @@ export type PlanComercio = {
   categoria: string
   /** Enlace de contacto (WhatsApp del directorio, o Instagram, o web). */
   contacto: string
+  /** ¿Declara cierre / evacuación / daño estructural en su ficha? */
+  cerrado?: boolean
+}
+
+/** Reactivación del municipio de un día del plan (motor lib/reactivacion.ts). */
+export type PlanImpactoDia = {
+  comerciosAfectados: number
+  /** Índice de reactivación 0–100, o null si no hay datos suficientes. */
+  indice: number | null
+  nivel: string
+  /** Prioridad de enrutamiento 0–100 (dónde más ayuda haría llevar visitantes). */
+  prioridad: number
+}
+
+/** Resumen de impacto del plan completo. */
+export type PlanImpacto = {
+  comerciosAfectadosEnRuta: number
+  municipiosAfectadosEnRuta: number
+  totalMunicipiosEnRuta: number
+  indicePromedio: number | null
+  cobertura: number
+  fuentesConectadas: number
+  fuentesTotal: number
+  /** Municipios prioritarios que NO están en el plan (para sugerir). */
+  sugeridos: { slug: string; municipio: string; afectados: number }[]
 }
 
 /** Plato típico del municipio + fuente que lo documenta. */
@@ -81,6 +106,8 @@ export type PlanDay = {
   dormir?: PlanItem[]
   /** Comercios locales afectados por el sismo del 10-ago-2026 (directorio público). */
   comercios?: PlanComercio[]
+  /** Reactivación del municipio del día. */
+  impacto?: PlanImpactoDia
   /** Frase cálida del día (IA si hay API key; si no, resumen por reglas). */
   narrative?: string | null
 }
@@ -99,4 +126,6 @@ export type PlanResponse = {
   mapsEmbedUrl: string
   /** true si la narrativa la redactó el modelo; false si es el fallback por reglas. */
   aiNarrative: boolean
+  /** Impacto del plan en la reactivación post-sismo. */
+  impacto?: PlanImpacto
 }

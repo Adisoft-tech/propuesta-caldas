@@ -1,6 +1,10 @@
 // AUTO-GENERADO — Directorio 'Es natural ayudar a Caldas' (esnaturalayudaracaldas.com)
-// 63 comercios de Caldas afectados por el sismo del 10 de agosto de 2026, extraídos del
-// directorio público el 2026-08-28. Solo lectura. Fuente única de verdad: el sitio.
+// 71 comercios de Caldas afectados por el sismo del 10 de agosto de 2026, extraídos del
+// directorio público el 2026-08-31. Solo lectura. Fuente única de verdad: el sitio.
+// `estadoDeclarado` = señal débil parseada del texto libre de la ficha ('cerrado' si el
+// comercio menciona cierre/evacuación/daño estructural; 'sin dato' en el resto).
+
+export type EstadoDeclarado = 'cerrado' | 'sin dato'
 
 export type ComercioSismo = {
   slug: string        // slug de municipio (igual al del catálogo Caldas es Natural)
@@ -13,6 +17,7 @@ export type ComercioSismo = {
   web: string
   instagram: string
   tel: string
+  estadoDeclarado: EstadoDeclarado
 }
 
 export const COMERCIOS_SISMO: ComercioSismo[] = [
@@ -26,7 +31,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Carrera 5 #5-18",
     "web": "",
     "instagram": "https://instagram.com/Piononosdgloria",
-    "tel": "+573122952271"
+    "tel": "+573122952271",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "aguadas",
@@ -38,7 +44,21 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://www.instagram.com/aguadasparaisoverdeazul",
-    "tel": "+573148481345"
+    "tel": "+573148481345",
+    "estadoDeclarado": "sin dato"
+  },
+  {
+    "slug": "belalcazar",
+    "municipio": "Belalcázar",
+    "categoria": "Artesanías",
+    "negocio": "Maria arte y tradicion",
+    "producto": "Manilla ,colibri,collares , aretes",
+    "detalle": "Maria arte y tradicion es mas que una marca, es la expresion viva de nuestra raices embera,transmitidas de generacion en generacion. A traves de arte ancestral del tejido en chaquiera, honramos a nuestro ancestros y compartimos con el mundo la belleza de nuestra indentidad.",
+    "direccion": "Belalcazar caldas",
+    "web": "",
+    "instagram": "https://www.instagram.com/maria.20242790",
+    "tel": "+573145043659",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "chinchina",
@@ -50,7 +70,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/excelsamiel",
-    "tel": "+573217567123"
+    "tel": "+573217567123",
+    "estadoDeclarado": "cerrado"
   },
   {
     "slug": "chinchina",
@@ -62,7 +83,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Hda La Gaviota, Vereda Naranja, Chinchiná",
     "web": "https://hdagaviota.my.canva.site/",
     "instagram": "https://www.instagram.com/hdagaviota",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "chinchina",
@@ -74,7 +96,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://www.instagram.com/la_cumparsita_coffee_farm",
-    "tel": "+573135060980"
+    "tel": "+573135060980",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "chinchina",
@@ -86,7 +109,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "chinchina",
@@ -98,7 +122,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "",
-    "tel": "+573118362853"
+    "tel": "+573118362853",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "chinchina",
@@ -110,7 +135,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Vereda El Trebol,Rio San Francisco",
     "web": "https://entrelagoslacorraleja.com/",
     "instagram": "",
-    "tel": "+573103855771"
+    "tel": "+573103855771",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "chinchina",
@@ -122,7 +148,34 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Vereda Quiebra de Naranjal",
     "web": "",
     "instagram": "https://instagram.com/fincahostalelcerrito",
-    "tel": "+573206678473"
+    "tel": "+573206678473",
+    "estadoDeclarado": "sin dato"
+  },
+  {
+    "slug": "chinchina",
+    "municipio": "Chinchiná",
+    "categoria": "Servicios",
+    "negocio": "Orma creativa",
+    "producto": "Gifts, souvenirs y productos personalizados",
+    "detalle": "Diseñamos y fabricamos productos personalizados, souvenirs, regalos corporativos y artesanías inspiradas en la identidad de Caldas y el Paisaje Cultural Cafetero. Cada compra apoya directamente la reactivación de nuestro taller, afectado por el sismo del 10 de agosto de 2026.",
+    "direccion": "Calle 10 # 9-15, Centro",
+    "web": "",
+    "instagram": "",
+    "tel": "",
+    "estadoDeclarado": "sin dato"
+  },
+  {
+    "slug": "chinchina",
+    "municipio": "Chinchiná",
+    "categoria": "Café",
+    "negocio": "café samda \"unión hecha aroma\"",
+    "producto": "café tostado de origen y especialidad diferentes procesos y presentaciones",
+    "detalle": "Cada grano representa nuestra tradición cafetera, el trabajo dedicado de nuestra familia y, especialmente, el esfuerzo y amor de las mujeres que hacen parte de su producción. Un producto de excelente calidad, con trazabilidad y una historia que puede sentirse en cada taza y el saber de quienes lo cultivan con amor.",
+    "direccion": "",
+    "web": "",
+    "instagram": "https://instagram.com/oasisdesamda",
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "filadelfia",
@@ -134,7 +187,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/JairoArangoGiraldo",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "filadelfia",
@@ -146,7 +200,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Plaza principal Filadelfia",
     "web": "",
     "instagram": "",
-    "tel": "+573137681126"
+    "tel": "+573137681126",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "la-merced",
@@ -158,7 +213,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Calle 14No. 4 - 88",
     "web": "",
     "instagram": "",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -170,7 +226,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "https://ilsajoy.com/",
     "instagram": "https://www.instagram.com/ilsajoy/",
-    "tel": "+573155035769"
+    "tel": "+573155035769",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -182,7 +239,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "https://avesycafe.com/",
     "instagram": "",
-    "tel": "+573244936306"
+    "tel": "+573244936306",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -194,7 +252,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cra 23a # 60 - 44",
     "web": "https://www.meratravelmin.com/",
     "instagram": "https://instagram.com/meratravelmin",
-    "tel": "+573332397044"
+    "tel": "+573332397044",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -206,7 +265,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Manizales centro",
     "web": "https://compraenmanizales.com/comercio/8410f002-a9fc-4a34-89d8-1dbc58c195fe",
     "instagram": "https://www.instagram.com/kireyahandmade",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -218,7 +278,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://www.instagram.com/rubivalur",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -230,7 +291,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "https://santamariataller.my.canva.site/",
     "instagram": "https://www.instagram.com/santamariataller",
-    "tel": "+573133521793"
+    "tel": "+573133521793",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -242,7 +304,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/joyeria_aristika",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -254,7 +317,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/let_and_services",
-    "tel": "+573014108889"
+    "tel": "+573014108889",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -266,7 +330,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://www.instagram.com/nrmultiservicios",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -278,7 +343,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Vereda san peregrino, Caldas",
     "web": "https://hostalencuentro.com/hotel/complejo-natural-tierra-escondida/",
     "instagram": "https://www.instagram.com/tierraescondida6",
-    "tel": "+573243562873"
+    "tel": "+573243562873",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -290,7 +356,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://www.instagram.com/auravalerosaarteycrochet",
-    "tel": "+573127816449"
+    "tel": "+573127816449",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -302,7 +369,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Calle 11 # 9-62",
     "web": "",
     "instagram": "https://instagram.com/Kiwa.buenvivir",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -314,7 +382,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/sonmilco",
-    "tel": "+573012132654"
+    "tel": "+573012132654",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -326,7 +395,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cra. 24 # 3C-20",
     "web": "",
     "instagram": "https://instagram.com/Mystery_coffe4",
-    "tel": "+573114204082"
+    "tel": "+573114204082",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -338,7 +408,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/Cafeazucenasdemariatere",
-    "tel": "+573155495870"
+    "tel": "+573155495870",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -350,7 +421,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/depawoficial",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -362,7 +434,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Edificio Colmenares. Calle 50 #25-65. Local 301",
     "web": "https://opticalianzavisual.com/",
     "instagram": "https://www.instagram.com/alianza_visual_manizales",
-    "tel": "+573234609072"
+    "tel": "+573234609072",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -374,7 +447,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/gutbites.co",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -386,7 +460,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cra 23 # 75 a 07",
     "web": "",
     "instagram": "https://instagram.com/Mulatacafemanizales",
-    "tel": "+573044499868"
+    "tel": "+573044499868",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -398,7 +473,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cra 11 a # 57 e 53 La Carola",
     "web": "https://felpuditos-colombia.cercia.co/",
     "instagram": "https://instagram.com/FelpuditosColombia",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -410,7 +486,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Calle 51 # 20 57 sector los angeles",
     "web": "",
     "instagram": "https://instagram.com/Desechablesymas_",
-    "tel": "+573148354308"
+    "tel": "+573148354308",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -422,7 +499,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cra 17a #71-19",
     "web": "",
     "instagram": "https://instagram.com/salvacare.co",
-    "tel": "+573150659691"
+    "tel": "+573150659691",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -434,7 +512,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "441 Carrera 24b",
     "web": "https://www.bikeispassion.com/",
     "instagram": "https://instagram.com/bikeispassion",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "manizales",
@@ -446,7 +525,73 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Calle 57 num 23 - 87",
     "web": "",
     "instagram": "https://instagram.com/amarillo_tours",
-    "tel": "+573212570193"
+    "tel": "+573212570193",
+    "estadoDeclarado": "sin dato"
+  },
+  {
+    "slug": "manizales",
+    "municipio": "Manizales",
+    "categoria": "Otro",
+    "negocio": "Startennis",
+    "producto": "Tenis",
+    "detalle": "Tenis con las características de las 3 b's buenos, bonitos y baratos.",
+    "direccion": "Centro comercial parque caldas local burbuja 3-5",
+    "web": "",
+    "instagram": "",
+    "tel": "+573108873593",
+    "estadoDeclarado": "sin dato"
+  },
+  {
+    "slug": "manizales",
+    "municipio": "Manizales",
+    "categoria": "Otro",
+    "negocio": "NETS TENNIS",
+    "producto": "Tenis",
+    "detalle": "Teenis de calidad, con garantía, buenos, bonitos y a excelente precio. Facilidades de pago.",
+    "direccion": "Centro comercial parque caldas local I 23/1",
+    "web": "",
+    "instagram": "",
+    "tel": "+573218036083",
+    "estadoDeclarado": "sin dato"
+  },
+  {
+    "slug": "manizales",
+    "municipio": "Manizales",
+    "categoria": "Café",
+    "negocio": "Café Tradición Premium",
+    "producto": "Café Tostado 500g + Café Instantáneo + Café enlatado",
+    "detalle": "Somos cultivadores de café especial además tostadores en Origen",
+    "direccion": "VDA CUCHILLA DE LOS SANTA FINCA SAN LUIS",
+    "web": "",
+    "instagram": "https://instagram.com/cafetradicionpremium",
+    "tel": "+573113091380",
+    "estadoDeclarado": "sin dato"
+  },
+  {
+    "slug": "manizales",
+    "municipio": "Manizales",
+    "categoria": "Otro",
+    "negocio": "Sagaz",
+    "producto": "Ropa masculina y femenina.",
+    "detalle": "Local de ropa al detal de alta calidad.",
+    "direccion": "Parque caldas Local Pc38",
+    "web": "https://sagaz.com/",
+    "instagram": "https://instagram.com/Sagaz_",
+    "tel": "+573147744321",
+    "estadoDeclarado": "sin dato"
+  },
+  {
+    "slug": "manizales",
+    "municipio": "Manizales",
+    "categoria": "Otro",
+    "negocio": "Concert jeans",
+    "producto": "ropa hombre y mujer",
+    "detalle": "34 años de tradición Caldas, calidad intachable, ropa para toda la vida, precios excelentes, de generación en generación, nuestros clientes hoy día iban con sus padres hace años",
+    "direccion": "Cra 22 # 19-46",
+    "web": "",
+    "instagram": "https://instagram.com/concertjeans",
+    "tel": "+576044951267",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "marulanda",
@@ -458,7 +603,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Corregimiento de Montebonito calle del colegio",
     "web": "",
     "instagram": "",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "marulanda",
@@ -470,7 +616,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "calle 6 4-05 (Calle del revólver)",
     "web": "https://www.booking.com/Share-ZDVcvLz",
     "instagram": "https://www.instagram.com/posadamartha.s/",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "neira",
@@ -482,7 +629,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "https://www.lajuanacolombia.com/",
     "instagram": "https://www.instagram.com/lajuanacolombia",
-    "tel": "+573158678923"
+    "tel": "+573158678923",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "neira",
@@ -494,7 +642,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/rinconelencanto",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "pacora",
@@ -506,7 +655,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://www.instagram.com/encantos_accesorios91",
-    "tel": "+573006650314"
+    "tel": "+573006650314",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "palestina",
@@ -518,7 +668,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Vereda los lotes, corregimiento la plata. Palestina - Caldas",
     "web": "https://fincavillasdelsol.com/",
     "instagram": "https://www.instagram.com/fincavillasdelsol",
-    "tel": "+573104828660"
+    "tel": "+573104828660",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "pensilvania",
@@ -530,7 +681,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cr 7 # 6 22",
     "web": "",
     "instagram": "https://www.instagram.com/pensilvaniatravel",
-    "tel": "+573146351617"
+    "tel": "+573146351617",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -542,7 +694,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Mall plaza Rio",
     "web": "",
     "instagram": "",
-    "tel": "+573005766154"
+    "tel": "+573005766154",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -554,7 +707,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/Sabor_costeno_rio",
-    "tel": "+573104022577"
+    "tel": "+573104022577",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -566,7 +720,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Territorio Ancestral Indígena de San Lorenzo",
     "web": "",
     "instagram": "",
-    "tel": "+573148777525"
+    "tel": "+573148777525",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -578,7 +733,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Mall plaza de rio zona centro",
     "web": "",
     "instagram": "https://www.instagram.com/l.emigourmet",
-    "tel": "+573226633208"
+    "tel": "+573226633208",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -590,7 +746,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cll 11 9 02",
     "web": "",
     "instagram": "",
-    "tel": "+573504422159"
+    "tel": "+573504422159",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -602,7 +759,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Mall Plaza riosucio Caldas Plaza San Sebastian",
     "web": "",
     "instagram": "https://instagram.com/saborcostenorio",
-    "tel": "+573104022577"
+    "tel": "+573104022577",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -614,7 +772,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Calle 6 # 4-40-48",
     "web": "",
     "instagram": "https://instagram.com/casa_largo_katayama",
-    "tel": "+573105923537"
+    "tel": "+573105923537",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -626,7 +785,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Aldea Sol de los Andes",
     "web": "https://www.aldeasoldelosandes.com/",
     "instagram": "https://www.instagram.com/aldeasoldelosandes",
-    "tel": "+573006085159"
+    "tel": "+573006085159",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "riosucio",
@@ -638,7 +798,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "El Bienestar en Movimiento",
     "web": "https://www.aldeasoldelosandes.com/",
     "instagram": "https://www.instagram.com/aldeasoldelosandes",
-    "tel": "+573006085159"
+    "tel": "+573006085159",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "victoria",
@@ -650,7 +811,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "",
     "instagram": "https://instagram.com/victoria_adventure_trips",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "villamaria",
@@ -662,7 +824,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "https://www.goldenbirdstore.com/",
     "instagram": "https://www.instagram.com/goldenbirdstore/",
-    "tel": "+573122676739"
+    "tel": "+573122676739",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "villamaria",
@@ -674,7 +837,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Vereda Montaño antigua vía al nevado del Ruiz",
     "web": "https://www.elcolordemisreves.com/",
     "instagram": "https://www.instagram.com/elcolordemisreves",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "villamaria",
@@ -686,7 +850,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cra. 3 # 13-66",
     "web": "",
     "instagram": "",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "villamaria",
@@ -698,7 +863,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Calle 10 N:4-56 local 1",
     "web": "",
     "instagram": "https://instagram.com/Martinas_cafe",
-    "tel": "+573147598161"
+    "tel": "+573147598161",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "villamaria",
@@ -710,7 +876,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "",
     "web": "https://www.larutadelcondor.com/",
     "instagram": "https://instagram.com/larutadelcondor",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "villamaria",
@@ -722,7 +889,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "km 4,5 vía Santodomingo vereda Tejares (saliendo del barrio Turín)",
     "web": "",
     "instagram": "https://instagram.com/entre_nubes_y_eucaliptos",
-    "tel": "+573205492728"
+    "tel": "+573205492728",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "villamaria",
@@ -734,7 +902,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Carrera 11 8 35 esquina",
     "web": "",
     "instagram": "https://www.instagram.com/casavelez_hospedaje",
-    "tel": "+573163419593"
+    "tel": "+573163419593",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "villamaria",
@@ -746,7 +915,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Hospedaje",
     "web": "",
     "instagram": "",
-    "tel": "+573166262086"
+    "tel": "+573166262086",
+    "estadoDeclarado": "sin dato"
   },
   {
     "slug": "viterbo",
@@ -758,7 +928,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Carrera 8 #8-17",
     "web": "https://cavasycafe.com/es/",
     "instagram": "https://instagram.com/cavasycafe",
-    "tel": "+573234806514"
+    "tel": "+573234806514",
+    "estadoDeclarado": "cerrado"
   },
   {
     "slug": "viterbo",
@@ -770,7 +941,8 @@ export const COMERCIOS_SISMO: ComercioSismo[] = [
     "direccion": "Cl. 12 #9-41",
     "web": "",
     "instagram": "https://instagram.com/hotel_lacasona_viterbo",
-    "tel": ""
+    "tel": "",
+    "estadoDeclarado": "sin dato"
   }
 ]
 
@@ -781,3 +953,8 @@ export function comerciosSismoDe(slug: string): ComercioSismo[] {
 
 /** Municipios con al menos un comercio en el directorio. */
 export const MUNICIPIOS_CON_SISMO = [...new Set(COMERCIOS_SISMO.map((c) => c.slug))]
+
+/** ¿El comercio conserva algún canal para vender/atender? (web, IG o teléfono). */
+export function tieneCanal(c: ComercioSismo): boolean {
+  return Boolean(c.web || c.instagram || c.tel)
+}
