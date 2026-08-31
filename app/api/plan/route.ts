@@ -308,13 +308,12 @@ function toPlanItem(
   }
 }
 
-/* Elige actividades reales para un municipio con RANKING por relevancia y
- * VARIEDAD dentro del día:
- *  - Puntúa cada experiencia por nº de coincidencias con los intereses; la
- *    imagen desempata. Ordena descendente.
- *  - Evita repetir el mismo `tipo` dentro del día (mix de experiencias).
- *  - Garantiza al menos 1 experiencia + intenta 1 prestador local
- *    (gastronomía/alojamiento) del municipio para dar mezcla.
+/* "Qué hacer": SOLO actividades, tours y experiencias del municipio.
+ *  - No incluye alojamiento (va en "Dónde dormir") ni restaurantes (van en
+ *    "Dónde comer"). El único prestador admitido como relleno es una agencia /
+ *    operador turístico, que sí es un plan ("hacer un tour").
+ *  - Puntúa cada experiencia por coincidencias con los intereses; la imagen
+ *    desempata. Evita repetir el mismo `tipo` dentro del día.
  *  - `seen` evita repetir ítems entre días. */
 /* Tipos de experiencia de alto esfuerzo físico (deportes extremos, canyoning,
  * body rafting, bicimontañismo, hiking, trekking, turismo en dos ruedas). */
@@ -330,9 +329,10 @@ async function itemsForMuni(
   municipio: string,
   opts: { maxItems: number; esfuerzo: string | null } = { maxItems: 3, esfuerzo: null },
 ): Promise<PlanItem[]> {
-  const [experiencias, prestadores] = await Promise.all([
+  const [experiencias, agencias] = await Promise.all([
     wpGet(`/experiencia?zonas=${zonaId}&per_page=30&_embed`).catch(() => []),
-    wpGet(`/prestadores?zonas=${zonaId}&per_page=20&_embed`).catch(() => []),
+    // Relleno permitido: solo agencias / operadores turísticos (categoría 20).
+    wpGet(`/prestadores?zonas=${zonaId}&categorias_servicios=20&per_page=12&_embed`).catch(() => []),
   ])
 
   const scored = experiencias
@@ -375,17 +375,17 @@ async function itemsForMuni(
     }
   }
 
-  // 2) Un prestador local para el mix (gastronomía/alojamiento), con imagen primero.
-  if (chosen.length < MAX) {
-    const withImg = [...prestadores].sort((a, b) => (imageOf(b) ? 1 : 0) - (imageOf(a) ? 1 : 0))
+  // 2) Si el día quedó corto, se completa con hasta 2 agencias / operadores
+  //    locales (un tour cuenta como plan). Nunca alojamiento ni restaurantes.
+  if (chosen.length < Math.min(3, MAX)) {
+    const withImg = [...agencias].sort((a, b) => (imageOf(b) ? 1 : 0) - (imageOf(a) ? 1 : 0))
+    let agAdded = 0
     for (const p of withImg) {
-      if (chosen.length >= MAX) break
+      if (chosen.length >= MAX || agAdded >= 2) break
       if (seen.has(p.link)) continue
-      const it = toPlanItem(p, 'categorias_servicios', wantTipos, municipio)
-      if (tiposUsados.has(it.tipo)) continue
       seen.add(p.link)
-      tiposUsados.add(it.tipo)
-      chosen.push(it)
+      agAdded++
+      chosen.push(toPlanItem(p, 'categorias_servicios', wantTipos, municipio, 20))
     }
   }
   return chosen
