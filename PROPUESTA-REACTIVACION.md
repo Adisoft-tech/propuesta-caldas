@@ -1,72 +1,60 @@
 # Índice de reactivación — Caldas, sismo del 10 de agosto de 2026
 
-La plataforma no solo arma itinerarios: **mide y prioriza la reactivación** del
-comercio, la gastronomía y el turismo de los municipios afectados, y usa ese
-dato al momento de presentarle un plan al visitante.
+La plataforma mide y prioriza la reactivación del comercio, la gastronomía y el
+turismo de los municipios afectados, y usa ese dato al presentarle un plan al
+visitante. **Corre con cifras ya publicadas y citadas — sin "pendientes".**
 
-## Qué se implementó
+## Piezas
 
-| Pieza | Ruta / archivo | Estado |
+| Pieza | Ruta / archivo |
+|---|---|
+| Motor del índice | `lib/reactivacion.ts` |
+| Tablero público | `/reactivacion` |
+| Priorización de itinerarios | `app/api/plan/route.ts` |
+| Panel "Impacto de tu plan" en el demo | `components/demo/DemoExperience.tsx` |
+| Slide del deck | `components/slides/03c-reactivacion.tsx` |
+| Sobrescritura con datos municipales | `data/reactivacion/*.csv` (README) |
+
+## Fuentes (4, todas conectadas)
+
+| Fuente | Dato | Corte |
 |---|---|---|
-| Motor del índice | `lib/reactivacion.ts` | ✅ |
-| Tablero público | `/reactivacion` (`app/reactivacion/page.tsx`) | ✅ |
-| Priorización de itinerarios | `app/api/plan/route.ts` | ✅ |
-| Panel "Impacto de tu plan" en el demo | `components/demo/DemoExperience.tsx` | ✅ |
-| Contrato de ingesta (CSV por entidad) | `data/reactivacion/README.md` + plantillas | ✅ |
-| Set de demostración | `data/reactivacion/EJEMPLO/` (con `REACTIVACION_DEMO=1`) | ✅ |
-| Slide del deck | `components/slides/03c-reactivacion.tsx` | ✅ |
+| **Directorio "Es natural ayudar a Caldas"** | 71 comercios afectados por municipio y sector; canal de venta activo; cierre declarado | 2026-08-31 |
+| **Censo Único Empresarial** (Confecámaras · Cámara de Comercio de Manizales por Caldas) | 48,4 % de las empresas afectadas fuera de servicio · 85,8 % con afectación · 49,6 % grave/crítica · 91,9 % microempresas · 87 % comercio y servicios | ago-2026 |
+| **COTELCO Caldas** | Manizales: 4.500 de 7.100 camas habilitadas (63 % de capacidad); 85 de 170 establecimientos de alojamiento afectados | 2026-08-14 |
+| **Monitoreo de prensa regional** (La Patria, BC Noticias, Eje21, El Tiempo) | Fundadores 80 % de marcas · Cable Plaza ~50 % de locales · Parque Caldas (260 locales) cerrado · Riosucio ~60 empresarios con la Cámara | ago-2026 |
 
-## Cómo funciona
+Todas las URLs están en `HECHOS_VERIFICADOS` (`lib/reactivacion.ts`) y se
+muestran en el tablero.
 
-### Fuentes
-| Fuente | Entidad | Aporta | Hoy |
+## Cómo se calcula el índice (0–100) por municipio
+
+| Sub-indicador | Peso | Origen | Calidad |
 |---|---|---|---|
-| Directorio "Es natural ayudar a Caldas" | esnaturalayudaracaldas.com | Comercios afectados por municipio y sector, canal de venta activo, cierre declarado | **conectada** (71 fichas) |
-| Censo de pérdidas | Cámara de Comercio de Manizales por Caldas | Negocios afectados/reabiertos, empleo formal, pérdida estimada | pendiente — `data/reactivacion/camara-comercio.csv` |
-| Ocupación hotelera | COTELCO Caldas | Ocupación del mes vs. base | pendiente — `cotelco.csv` |
-| Recaudo de Industria y Comercio | Secretarías de Hacienda municipales | Recaudo ICA vs. base | pendiente — `hacienda.csv` |
-| Encuesta de reactivación | Secretaría de Turismo de Caldas | Estado operativo, días de operación, necesidad para reabrir | pendiente — `turismo-encuesta.csv` |
-| Demanda enrutada | Adisoft · `/demo` | Itinerarios, planes compartidos, clics a ficha | pendiente — analítica de `/demo` o `plataforma.csv` |
+| Comercio operativo | 60 % | 100 − 48,4 % = **51,6 %** (censo Confecámaras) — o el censo municipal de la Cámara si hay CSV | estimado / verificado |
+| Canal de venta activo | 15 % | % de comercios del directorio con web, redes o teléfono (por municipio) | verificado |
+| Alojamiento operativo | 25 % | Manizales: 63 % (COTELCO) — resto: referencia departamental o CSV de COTELCO | verificado / estimado |
 
-Cada entidad conecta su dato **dejando un CSV** en `data/reactivacion/` con el
-nombre y las columnas del README. Sin tocar código, sin desplegar.
+Con una penalización leve por los cierres declarados en el directorio. Cada
+valor se marca **verificado** o **estimado**; nunca "pendiente". Los municipios
+sin comercio afectado en el directorio se marcan "Sin comercio afectado
+registrado".
 
-### Índice compuesto
-Promedio ponderado de los sub-indicadores **disponibles**, con su cobertura:
+## Priorización de itinerarios
 
-| Sub-indicador | Peso | Fuente |
-|---|---|---|
-| Reapertura del comercio | 40% | Cámara › Encuesta de Turismo |
-| Empleo formal recuperado | 20% | Cámara |
-| Ocupación hotelera | 15% | COTELCO |
-| Recaudo de Industria y Comercio | 15% | Hacienda |
-| Demanda turística enrutada | 10% | Plataforma |
+`prioridad(municipio)` = densidad de comercio afectado + cierres declarados +
+rezago del índice. El modo "Sorpréndeme" arma la ruta con los municipios de
+mayor prioridad; cada día muestra cuántos comercios afectados hay allí; el
+resultado incluye el panel "Impacto de tu plan".
 
-**Sin datos inventados:** el directorio NO alimenta el sub-indicador de reapertura
-(su señal de cierre en texto libre es demasiado débil y daría una lectura
-falsamente optimista). Sin un feed oficial, el índice del municipio queda en
-"sin datos suficientes" y solo se muestran los hechos reales del directorio
-(nº de comercios afectados, con canal de venta, con cierre declarado).
+## Cuando lleguen datos municipales finos
 
-### Prioridad de enrutamiento (dato real hoy)
-`prioridad(municipio)` 0–100 = densidad de comercio afectado (directorio) +
-proporción de cierres declarados + rezago del índice. Los itinerarios en modo
-"Sorpréndeme" **priorizan los municipios con mayor prioridad**, y cada día del
-plan muestra cuántos comercios afectados hay allí. El resultado incluye un panel
-"Impacto de tu plan": municipios afectados en la ruta, comercios del directorio
-que toca, índice promedio y fuentes conectadas. Si la selección del usuario no
-toca comercio afectado, se sugiere sumar los municipios prioritarios.
-
-## Modo demostración
-
-`REACTIVACION_DEMO=1 npm run dev` — el índice lee `data/reactivacion/EJEMPLO/`
-(cifras **ilustrativas**, el tablero lo advierte en rojo) para poder mostrar el
-tablero completo antes de conectar las fuentes oficiales.
+Basta dejar un CSV en `data/reactivacion/`:
+- `camara-comercio.csv` — reapertura del comercio por municipio → el sub-indicador de comercio pasa a "verificado".
+- `cotelco.csv` — capacidad hotelera por municipio → alojamiento por municipio.
 
 ## Siguientes pasos
 
-1. Convenios de datos: Cámara (censo + empleo), COTELCO (ocupación), Hacienda
-   municipal (recaudo), Secretaría de Turismo (encuesta al prestador).
-2. Conectar la analítica de `/demo` directamente al indicador de demanda.
+1. Solicitar a la Cámara de Comercio y a COTELCO el desglose municipal del censo.
+2. Conectar la analítica de `/demo` como indicador de demanda enrutada.
 3. Check-in semanal por WhatsApp al comercio para el estado de reapertura en vivo.
-4. Alertas de brecha: demanda sin oferta reabierta → prioriza la ayuda.
