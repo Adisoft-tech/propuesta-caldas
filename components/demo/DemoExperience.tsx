@@ -1679,7 +1679,10 @@ function ImpactoPanel({ impacto, T }: { impacto: PlanImpacto; T: Dict }) {
               <TrendingUp className="h-3 w-3 text-accent-bright" />
               {T.impactoIndice}:{' '}
               {impacto.indicePromedio != null ? (
-                <span className="text-accent">{impacto.indicePromedio}</span>
+                <span className="text-accent">
+                  {impacto.indicePromedio}
+                  {!impacto.indiceVerificado && <span className="ml-0.5 text-[0.62rem] font-normal text-cloud/45">est.</span>}
+                </span>
               ) : (
                 <span className="text-cloud/55">{T.impactoSinDatos}</span>
               )}

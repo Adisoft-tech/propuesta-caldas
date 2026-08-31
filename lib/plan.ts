@@ -77,7 +77,8 @@ export type PlanImpacto = {
   municipiosAfectadosEnRuta: number
   totalMunicipiosEnRuta: number
   indicePromedio: number | null
-  cobertura: number
+  /** true si el índice de todos los municipios afectados de la ruta es dato verificado. */
+  indiceVerificado: boolean
   fuentesConectadas: number
   fuentesTotal: number
   /** Municipios prioritarios que NO están en el plan (para sugerir). */

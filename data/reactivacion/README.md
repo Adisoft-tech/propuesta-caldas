@@ -1,62 +1,41 @@
 # Datos del índice de reactivación
 
-El índice (`lib/reactivacion.ts`, tablero en `/reactivacion`) se calcula con lo
-que haya disponible y **reporta su cobertura**. Hoy funciona sobre el directorio
-público "Es natural ayudar a Caldas" (71 comercios). Cada entidad conecta su
-dato dejando **un CSV con el nombre exacto** en esta carpeta — sin tocar código.
+El índice (`lib/reactivacion.ts`, tablero en `/reactivacion`) ya funciona con
+datos publicados y citados:
 
-| Archivo | Entidad | Actualiza |
-|---|---|---|
-| `camara-comercio.csv` | Cámara de Comercio de Manizales por Caldas | Semanal / quincenal |
-| `cotelco.csv` | COTELCO Caldas | Mensual |
-| `hacienda.csv` | Secretarías de Hacienda municipales | Mensual / bimestral |
-| `turismo-encuesta.csv` | Secretaría de Turismo de Caldas | Continuo (encuesta al prestador) |
-| `plataforma.csv` | Adisoft — provisional hasta conectar la analítica de `/demo` | Continuo |
+- **Directorio "Es natural ayudar a Caldas"** — 71 comercios afectados por
+  municipio y sector (canal de venta activo, cierre declarado). Se lee de
+  `lib/comercios-sismo.ts`.
+- **Censo Único Empresarial (Confecámaras / Cámara de Comercio de Manizales por
+  Caldas)** — 48,4 % de las empresas afectadas fuera de servicio (cifra
+  departamental de agosto de 2026).
+- **COTELCO Caldas** — Manizales: 4.500 de 7.100 camas habilitadas; 85 de 170
+  establecimientos afectados (14-ago-2026).
+- **Prensa regional** — reapertura por establecimiento (Fundadores 80 %, Cable
+  Plaza 50 %, Parque Caldas cerrado).
 
-Reglas: primera fila = encabezados (en minúscula), separador coma, UTF-8. El
-`municipio` se puede escribir con o sin tildes. Montos en pesos, sin puntos de
-miles obligatorios. Fechas `AAAA-MM-DD` (o `AAAA-MM` para meses/periodos).
+Todas las fuentes con URL están en `HECHOS_VERIFICADOS` dentro de
+`lib/reactivacion.ts`.
 
----
+## Sobrescritura con datos municipales finos
 
-## `camara-comercio.csv`
-Una fila por municipio y sector.
+Cuando la Cámara de Comercio o COTELCO publiquen el desglose **por municipio**,
+se deja un CSV aquí y el índice de ese municipio pasa de "estimado" a
+"verificado" automáticamente:
+
+### `camara-comercio.csv` — reapertura del comercio por municipio
 ```
 municipio,sector,negocios_afectados,negocios_reabiertos,empleos_base,empleos_actuales,perdida_estimada_cop,fecha_corte
 ```
-- `sector`: Gastronomía | Alojamiento | Comercio | Artesanías | Servicios | Otro
-- `negocios_reabiertos` ⊆ `negocios_afectados`
-- `empleos_base` = empleo formal del sector antes del 10-ago; `empleos_actuales` = hoy
-- `perdida_estimada_cop` = pérdida acumulada declarada en el censo
+Basta con `municipio`, `negocios_afectados`, `negocios_reabiertos`,
+`fecha_corte`. Una fila por municipio (o por municipio y sector, se suman).
 
-## `cotelco.csv`
-Una fila por municipio y mes.
+### `cotelco.csv` — capacidad hotelera por municipio
 ```
 municipio,mes,ocupacion_pct,ocupacion_base_pct,fecha_corte
 ```
-- `mes`: `AAAA-MM`
-- `ocupacion_pct` = ocupación del mes; `ocupacion_base_pct` = promedio histórico del mismo mes
+`ocupacion_pct` = % de capacidad operativa hoy; `ocupacion_base_pct` = base
+pre-sismo (100 si es capacidad total). `mes` en formato `AAAA-MM`.
 
-## `hacienda.csv`
-Una fila por municipio y periodo.
-```
-municipio,periodo,recaudo_ica_cop,recaudo_base_cop,fecha_corte
-```
-- `periodo`: `AAAA-MM` o `AAAA-TN` (trimestre)
-- `recaudo_base_cop` = recaudo del mismo periodo del año anterior (o proyección pre-sismo)
-
-## `turismo-encuesta.csv`
-Una fila por prestador encuestado.
-```
-negocio,municipio,sector,estado_operacion,dias_operacion,dias_base,necesidad,fecha
-```
-- `estado_operacion`: `cerrado` | `parcial` | `reabierto`
-- `dias_operacion` / `dias_base` = días de operación por semana, hoy vs. antes
-- `necesidad`: texto corto (capital, inventario, reparación locativa, equipos…)
-
-## `plataforma.csv` (provisional)
-Una fila por municipio y periodo. Se reemplaza cuando la analítica de `/demo`
-alimente el índice directamente.
-```
-municipio,itinerarios,planes_compartidos,clics_ficha,periodo
-```
+Reglas: primera fila = encabezados en minúscula, separador coma, UTF-8. El
+`municipio` acepta tildes. Los CSV se releen cada minuto.

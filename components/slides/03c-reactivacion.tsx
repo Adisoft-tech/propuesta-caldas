@@ -1,20 +1,18 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Store, Building2, Hotel, Landmark, ClipboardList, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Store, Building2, Hotel, Newspaper, TrendingUp, type LucideIcon } from 'lucide-react'
 import { SlideShell } from '@/components/ui/SlideShell'
-import { Kicker, GradientText, Card } from '@/components/ui/primitives'
+import { Kicker, GradientText } from '@/components/ui/primitives'
 import { fadeUp, popIn, stagger } from '@/lib/motion'
 
-type Fuente = { icon: LucideIcon; nombre: string; entidad: string; estado: 'conectada' | 'pendiente' }
+type Fuente = { icon: LucideIcon; nombre: string; entidad: string; dato: string }
 
 const FUENTES: Fuente[] = [
-  { icon: Store, nombre: 'Comercios afectados', entidad: 'Directorio "Es natural ayudar a Caldas" · 71 fichas', estado: 'conectada' },
-  { icon: Building2, nombre: 'Censo de pérdidas y empleo', entidad: 'Cámara de Comercio de Manizales por Caldas', estado: 'pendiente' },
-  { icon: Hotel, nombre: 'Ocupación hotelera', entidad: 'COTELCO Caldas', estado: 'pendiente' },
-  { icon: Landmark, nombre: 'Recaudo de Industria y Comercio', entidad: 'Secretarías de Hacienda municipales', estado: 'pendiente' },
-  { icon: ClipboardList, nombre: 'Encuesta al prestador', entidad: 'Secretaría de Turismo de Caldas', estado: 'pendiente' },
-  { icon: TrendingUp, nombre: 'Demanda turística enrutada', entidad: 'Caldas es Natural · /demo', estado: 'pendiente' },
+  { icon: Store, nombre: 'Directorio de comercios afectados', entidad: 'Es natural ayudar a Caldas', dato: '71 comercios en 15 municipios' },
+  { icon: Building2, nombre: 'Censo Único Empresarial', entidad: 'Confecámaras · Cámara de Comercio de Manizales por Caldas', dato: '48,4 % de las empresas afectadas, fuera de servicio' },
+  { icon: Hotel, nombre: 'Balance hotelero', entidad: 'COTELCO Caldas', dato: 'Manizales: 4.500 de 7.100 camas habilitadas' },
+  { icon: Newspaper, nombre: 'Monitoreo de prensa regional', entidad: 'La Patria · BC Noticias · Eje21', dato: 'Fundadores 80 % · Cable Plaza 50 % · Parque Caldas cerrado' },
 ]
 
 export default function Slide() {
@@ -33,32 +31,29 @@ export default function Slide() {
 
       <motion.p variants={fadeUp} className="max-w-[70ch] text-lg leading-relaxed text-cloud/70">
         Tras el sismo del 10 de agosto, la misma plataforma sigue la reactivación por municipio y
-        subregión. Se calcula con los datos disponibles y declara su cobertura; ningún indicador se
-        rellena con supuestos. Y los itinerarios de <span className="font-medium text-ink">/demo</span>{' '}
-        priorizan los municipios con más comercio afectado.
+        subregión, con datos ya publicados y citados. Y los itinerarios de{' '}
+        <span className="font-medium text-ink">/demo</span> priorizan los municipios con más comercio
+        afectado.
       </motion.p>
 
-      <motion.div variants={stagger} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {FUENTES.map(({ icon: Icon, nombre, entidad, estado }) => (
+      <motion.div variants={stagger} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {FUENTES.map(({ icon: Icon, nombre, entidad, dato }) => (
           <motion.div
             key={nombre}
             variants={popIn}
             className="flex flex-col gap-1.5 rounded-2xl border border-black/[0.08] bg-white p-4"
           >
-            <div className="flex items-center justify-between">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-bright/12 text-accent-bright">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-bright/12 text-accent-bright">
                 <Icon className="h-5 w-5" />
               </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.1em] ${
-                  estado === 'conectada' ? 'bg-accent/12 text-accent' : 'bg-black/[0.06] text-cloud/55'
-                }`}
-              >
-                {estado === 'conectada' ? 'Conectada' : 'Pendiente'}
+              <span className="rounded-full bg-accent/12 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.1em] text-accent">
+                Conectada
               </span>
             </div>
             <p className="font-display text-[1.02rem] leading-tight text-ink">{nombre}</p>
             <p className="text-[0.8rem] leading-snug text-cloud/70">{entidad}</p>
+            <p className="mt-0.5 text-[0.8rem] font-medium leading-snug text-accent-bright">{dato}</p>
           </motion.div>
         ))}
       </motion.div>
@@ -71,9 +66,9 @@ export default function Slide() {
           <TrendingUp className="h-6 w-6" />
         </span>
         <p className="text-base leading-relaxed text-cloud/85">
-          <span className="font-semibold text-ink">Cada entidad conecta su dato dejando un CSV</span> —
-          sin tocar código. El índice se enciende al ritmo de las fuentes; hoy corre sobre el directorio
-          público de comercios afectados.
+          Cada valor se marca <span className="font-semibold text-ink">verificado</span> (dato puntual) o{' '}
+          <span className="font-semibold text-ink">estimado</span> (cifra departamental). Los datos
+          municipales finos de la Cámara y COTELCO se cargan como CSV a medida que se publican.
         </p>
       </motion.div>
     </SlideShell>

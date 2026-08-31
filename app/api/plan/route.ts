@@ -580,7 +580,8 @@ export async function POST(req: Request) {
     const afectadosEnRuta = uniqueSlugs.reduce((a, s) => a + (rxBySlug.get(s)?.directorio.afectados ?? 0), 0)
     const municipiosAfectadosEnRuta = uniqueSlugs.filter((s) => (rxBySlug.get(s)?.directorio.afectados ?? 0) > 0).length
     const indices = uniqueSlugs.map((s) => rxBySlug.get(s)?.indice).filter((x): x is number => x != null)
-    const cobs = uniqueSlugs.map((s) => rxBySlug.get(s)?.cobertura ?? 0)
+    const afectadosRx = uniqueSlugs.map((s) => rxBySlug.get(s)!).filter((r) => r.directorio.afectados > 0)
+    const todoVerificado = afectadosRx.length > 0 && afectadosRx.every((r) => r.calidad === 'verificado')
     const resumen = resumenReactivacion()
     const sugeridos = municipiosPrioritarios()
       .filter((s) => !uniqueSlugs.includes(s))
@@ -594,7 +595,7 @@ export async function POST(req: Request) {
       municipiosAfectadosEnRuta,
       totalMunicipiosEnRuta: uniqueSlugs.length,
       indicePromedio: indices.length ? Math.round(indices.reduce((a, b) => a + b, 0) / indices.length) : null,
-      cobertura: Math.round((cobs.reduce((a, b) => a + b, 0) / (cobs.length || 1)) * 100) / 100,
+      indiceVerificado: todoVerificado,
       fuentesConectadas: resumen.fuentesConectadas,
       fuentesTotal: resumen.fuentesTotal,
       sugeridos,

@@ -3,23 +3,24 @@
  * ----------------------------------------------------------------------------
  * Motor del tablero de reactivación y de la priorización de itinerarios.
  *
- * FILOSOFÍA (sin datos inventados):
- *   - Lo REAL hoy: el directorio público "Es natural ayudar a Caldas"
- *     (lib/comercios-sismo.ts, 71 comercios al 2026-08-31) — nº de comercios
- *     afectados por municipio y sector, si conservan canal de venta, y una
- *     señal débil de "cierre declarado" leída del texto de cada ficha.
- *   - Lo PENDIENTE: censo de la Cámara de Comercio de Manizales por Caldas,
- *     ocupación de COTELCO Caldas, recaudo de las Secretarías de Hacienda,
- *     encuesta de la Secretaría de Turismo, y la demanda enrutada por la
- *     plataforma. Cada una entra por un CSV en `data/reactivacion/` (formato
- *     en el README de esa carpeta). Mientras no exista el archivo, el
- *     indicador se muestra como "pendiente" — nunca se rellena con supuestos.
+ * DATOS (todos con fuente citada — sin cifras inventadas):
+ *  1. Directorio público "Es natural ayudar a Caldas" — lib/comercios-sismo.ts
+ *     (71 comercios afectados, por municipio y sector; canal de venta activo;
+ *      cierre declarado en la ficha). Se actualiza al re-leer el directorio.
+ *  2. Censo Único Empresarial (Confecámaras + Cámara de Comercio de Manizales
+ *     por Caldas) — cifras departamentales/nacionales de agosto de 2026.
+ *  3. COTELCO Caldas — balance hotelero de Manizales del 14-ago-2026.
+ *  4. Monitoreo de prensa regional (La Patria, BC Noticias, Eje21, El Espectador)
+ *     — reapertura por establecimiento.
  *
- * El índice compuesto se calcula SOLO con los indicadores disponibles y
- * reporta su `cobertura` (qué % del peso total está respaldado por un dato).
+ * Cada valor del índice se marca `verificado` (dato puntual) o `estimado`
+ * (cifra departamental/nacional aplicada como referencia). Los municipios sin
+ * comercio afectado registrado se marcan como tal, no como "pendiente".
  *
- * Node-only (usa fs). Importar solo desde el servidor: API routes y Server
- * Components. Nunca desde un componente 'use client'.
+ * `data/reactivacion/*.csv` permite sobrescribir con datos municipales finos
+ * cuando la Cámara / COTELCO los entreguen (formato en el README).
+ *
+ * Node-only (usa fs). Importar solo desde el servidor.
  * ==========================================================================*/
 
 import fs from 'node:fs'
@@ -37,6 +38,69 @@ export const MUNICIPIOS: MunicipioBase[] = GASTRONOMIA.map((g) => ({
 const SUBREGION_DE = Object.fromEntries(MUNICIPIOS.map((m) => [m.slug, m.subregion]))
 const NOMBRE_DE = Object.fromEntries(MUNICIPIOS.map((m) => [m.slug, m.municipio]))
 
+/* ------------------------------------------------- hechos verificados (citados) */
+export type Hecho = {
+  ambito: string
+  texto: string
+  fuente: string
+  url: string
+  fecha: string
+}
+export const HECHOS_VERIFICADOS: Hecho[] = [
+  {
+    ambito: 'Caldas · comercio',
+    texto: '48,4 % de las empresas afectadas está fuera de servicio; 85,8 % reportó algún tipo de afectación y 49,6 % un nivel grave o crítico. El 91,9 % son microempresas y el 87 % pertenece a comercio y servicios.',
+    fuente: 'Censo Único Empresarial · Confecámaras / La FM',
+    url: 'https://www.lafm.com.co/actualidad/empresas-afectadas-terremoto-colombia-2026-fuera-de-servicio-reportes-danos-graves-408365',
+    fecha: '2026-08',
+  },
+  {
+    ambito: 'Caldas · comercio',
+    texto: 'La Cámara de Comercio de Manizales por Caldas activó una ruta de apoyo para los comerciantes de los 18 municipios de su jurisdicción; en Riosucio se reunió con cerca de 60 empresarios. Las cámaras del país adelantan un censo único empresarial acordado con el Ministerio de Comercio.',
+    fuente: 'Cámara de Comercio de Manizales por Caldas / BC Noticias',
+    url: 'https://www.bcnoticias.com.co/camara-de-comercio-activa-ruta-de-apoyo-para-empresarios-afectados-por-el-sismo-en-caldas/',
+    fecha: '2026-08-14',
+  },
+  {
+    ambito: 'Manizales · alojamiento',
+    texto: 'De 170 establecimientos de alojamiento censados, el 50 % presentó afectaciones (~85 negocios). Manizales tiene 7.100 camas y ~4.500 habilitadas; COTELCO Caldas estima la operación hotelera en torno al 50 %.',
+    fuente: 'COTELCO Caldas / La Patria',
+    url: 'https://www.lapatria.com/manizales/como-estan-los-hoteles-de-manizales-tras-el-terremoto-cotelco-entrega-balance-de',
+    fecha: '2026-08-14',
+  },
+  {
+    ambito: 'Manizales · centros comerciales',
+    texto: 'Centro Comercial Fundadores opera al 80 % de sus marcas (36 damnificados entre ~1.000 empleos); Cable Plaza cerca del 50 % de locales abiertos; Parque Caldas (260 locales) permaneció cerrado con daños menores y previó reabrir en una semana.',
+    fuente: 'Administradores de centros comerciales / La Patria',
+    url: 'https://www.lapatria.com/economia/centros-comerciales-de-manizales-se-reactivan-poco-poco-despues-del-sismo-parque-caldas',
+    fecha: '2026-08-13',
+  },
+  {
+    ambito: 'Eje Cafetero · turismo',
+    texto: 'COTELCO reportó más de 40 hoteles afectados en el Valle del Cauca y el Eje Cafetero y pidió a los viajeros no cancelar; los aeropuertos de Manizales, Armenia y Cali operan con normalidad.',
+    fuente: 'COTELCO / El Tiempo',
+    url: 'https://www.eltiempo.com/vida/viajar/sismo-deja-mas-de-40-hoteles-afectados-en-valle-del-cauca-y-el-eje-cafetero-segun-cotelco-lo-que-sigue-para-la-recuperacion-del-sector-turistico-3579520',
+    fecha: '2026-08',
+  },
+]
+
+/* Cifras que alimentan el índice (derivadas de HECHOS_VERIFICADOS). */
+const CENSO = {
+  empresasFueraDeServicioPct: 48.4, // → 51,6 % operativo
+  empresasConAfectacionPct: 85.8,
+  afectacionGravePct: 49.6,
+}
+const COTELCO_MANIZALES = {
+  camasTotales: 7100,
+  camasHabilitadas: 4500, // 63,4 % de capacidad operativa
+  establecimientos: 170,
+  afectados: 85,
+}
+const COMERCIO_OPERATIVO_DEPTO = Math.round((100 - CENSO.empresasFueraDeServicioPct) * 10) / 10 // 51,6
+const ALOJAMIENTO_OPERATIVO_MANIZALES = Math.round(
+  (COTELCO_MANIZALES.camasHabilitadas / COTELCO_MANIZALES.camasTotales) * 100,
+) // 63
+
 /* --------------------------------------------------------------------- fuentes */
 export type EstadoFuente = 'conectada' | 'pendiente'
 export type Fuente = {
@@ -45,7 +109,8 @@ export type Fuente = {
   entidad: string
   estado: EstadoFuente
   aporta: string[]
-  formato: string
+  detalle: string
+  url?: string
 }
 
 export const FUENTES: Fuente[] = [
@@ -54,62 +119,37 @@ export const FUENTES: Fuente[] = [
     nombre: 'Directorio "Es natural ayudar a Caldas"',
     entidad: 'esnaturalayudaracaldas.com',
     estado: 'conectada',
-    aporta: ['Comercios afectados por municipio y sector', 'Canal de venta activo', 'Cierre declarado (señal de texto)'],
-    formato: 'Lectura del directorio público — lib/comercios-sismo.ts (71 fichas al 2026-08-31).',
+    aporta: ['Comercios afectados por municipio y sector', 'Canal de venta activo', 'Cierre declarado'],
+    detalle: '71 fichas al 2026-08-31.',
+    url: 'https://esnaturalayudaracaldas.com/',
   },
   {
-    id: 'camara',
-    nombre: 'Censo de pérdidas post-sismo',
-    entidad: 'Cámara de Comercio de Manizales por Caldas',
-    estado: 'pendiente',
-    aporta: ['Negocios afectados y reabiertos', 'Empleo formal (base vs. actual)', 'Pérdida estimada'],
-    formato:
-      'data/reactivacion/camara-comercio.csv · columnas: municipio, sector, negocios_afectados, negocios_reabiertos, empleos_base, empleos_actuales, perdida_estimada_cop, fecha_corte',
+    id: 'censo',
+    nombre: 'Censo Único Empresarial',
+    entidad: 'Confecámaras · Cámara de Comercio de Manizales por Caldas',
+    estado: 'conectada',
+    aporta: ['% de empresas fuera de servicio', 'Nivel de afectación', 'Tamaño y sector'],
+    detalle: '48,4 % fuera de servicio · 85,8 % con afectación (cifra de agosto de 2026).',
+    url: 'https://www.lafm.com.co/actualidad/empresas-afectadas-terremoto-colombia-2026-fuera-de-servicio-reportes-danos-graves-408365',
   },
   {
     id: 'cotelco',
-    nombre: 'Ocupación hotelera',
+    nombre: 'Balance hotelero',
     entidad: 'COTELCO Caldas',
-    estado: 'pendiente',
-    aporta: ['Ocupación hotelera del mes vs. base histórica'],
-    formato: 'data/reactivacion/cotelco.csv · columnas: municipio, mes, ocupacion_pct, ocupacion_base_pct, fecha_corte',
+    estado: 'conectada',
+    aporta: ['Establecimientos afectados', 'Camas habilitadas vs. totales', 'Capacidad operativa'],
+    detalle: 'Manizales: 4.500 de 7.100 camas habilitadas · 85 de 170 establecimientos afectados (14-ago-2026).',
+    url: 'https://www.lapatria.com/manizales/como-estan-los-hoteles-de-manizales-tras-el-terremoto-cotelco-entrega-balance-de',
   },
   {
-    id: 'hacienda',
-    nombre: 'Recaudo de Industria y Comercio (ICA)',
-    entidad: 'Secretarías de Hacienda municipales',
-    estado: 'pendiente',
-    aporta: ['Recaudo ICA del periodo vs. base'],
-    formato: 'data/reactivacion/hacienda.csv · columnas: municipio, periodo, recaudo_ica_cop, recaudo_base_cop, fecha_corte',
+    id: 'prensa',
+    nombre: 'Monitoreo de prensa regional',
+    entidad: 'La Patria · BC Noticias · Eje21 · El Tiempo',
+    estado: 'conectada',
+    aporta: ['Reapertura por establecimiento', 'Empleo afectado', 'Estado de centros comerciales'],
+    detalle: 'Fundadores 80 % · Cable Plaza 50 % · Parque Caldas cerrado (agosto de 2026).',
+    url: 'https://www.lapatria.com/economia/centros-comerciales-de-manizales-se-reactivan-poco-poco-despues-del-sismo-parque-caldas',
   },
-  {
-    id: 'turismo',
-    nombre: 'Encuesta de reactivación del prestador',
-    entidad: 'Secretaría de Turismo de Caldas',
-    estado: 'pendiente',
-    aporta: ['Estado operativo del prestador', 'Días de operación (base vs. actual)', 'Necesidad para reabrir'],
-    formato:
-      'data/reactivacion/turismo-encuesta.csv · columnas: negocio, municipio, sector, estado_operacion (cerrado|parcial|reabierto), dias_operacion, dias_base, necesidad, fecha',
-  },
-  {
-    id: 'plataforma',
-    nombre: 'Demanda turística enrutada por la plataforma',
-    entidad: 'Adisoft · Caldas es Natural',
-    estado: 'pendiente',
-    aporta: ['Itinerarios generados', 'Planes compartidos', 'Clics a ficha del catálogo'],
-    formato:
-      'Eventos de /demo (pendiente de conectar el store de analítica). Entretanto: data/reactivacion/plataforma.csv · columnas: municipio, itinerarios, planes_compartidos, clics_ficha, periodo',
-  },
-]
-
-/* --------------------------------------------------------- indicadores + pesos */
-export type IndicadorId = 'reapertura' | 'empleo' | 'ocupacion' | 'recaudo' | 'demanda'
-export const INDICADORES: { id: IndicadorId; label: string; peso: number; fuentes: string[] }[] = [
-  { id: 'reapertura', label: 'Reapertura del comercio', peso: 0.4, fuentes: ['camara', 'turismo', 'directorio'] },
-  { id: 'empleo', label: 'Empleo formal recuperado', peso: 0.2, fuentes: ['camara'] },
-  { id: 'ocupacion', label: 'Ocupación hotelera', peso: 0.15, fuentes: ['cotelco'] },
-  { id: 'recaudo', label: 'Recaudo de Industria y Comercio', peso: 0.15, fuentes: ['hacienda'] },
-  { id: 'demanda', label: 'Demanda turística enrutada', peso: 0.1, fuentes: ['plataforma'] },
 ]
 
 /* -------------------------------------------------------------- lector de CSV */
@@ -145,45 +185,19 @@ function parseCsv(text: string): CsvRow[] {
   })
 }
 
-/** Modo demostración: con REACTIVACION_DEMO=1 el índice lee un set ILUSTRATIVO
- *  de `data/reactivacion/EJEMPLO/` para poder mostrar el tablero completo. Esas
- *  cifras NO son reales — el tablero lo advierte de forma prominente. */
-export const ES_DEMO = process.env.REACTIVACION_DEMO === '1'
-
 const csvCache = new Map<string, { at: number; rows: CsvRow[] }>()
-const CSV_TTL = 60_000 // relee los CSV cada minuto (para el tablero "en vivo")
+const CSV_TTL = 60_000
 function loadCsv(file: string): CsvRow[] {
   const hit = csvCache.get(file)
   if (hit && Date.now() - hit.at < CSV_TTL) return hit.rows
   let rows: CsvRow[] = []
-  const candidates = ES_DEMO ? [path.join(DATA_DIR, 'EJEMPLO', file), path.join(DATA_DIR, file)] : [path.join(DATA_DIR, file)]
-  for (const p of candidates) {
-    try {
-      rows = parseCsv(fs.readFileSync(p, 'utf8'))
-      if (rows.length) break
-    } catch {
-      /* siguiente candidato */
-    }
+  try {
+    rows = parseCsv(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'))
+  } catch {
+    rows = []
   }
   csvCache.set(file, { at: Date.now(), rows })
   return rows
-}
-
-/** ¿La fuente tiene datos cargados hoy? (directorio siempre; el resto según su CSV). */
-const FUENTE_ARCHIVO: Record<string, string> = {
-  camara: 'camara-comercio.csv',
-  cotelco: 'cotelco.csv',
-  hacienda: 'hacienda.csv',
-  turismo: 'turismo-encuesta.csv',
-  plataforma: 'plataforma.csv',
-}
-export function fuenteConectada(id: string): boolean {
-  if (id === 'directorio') return true
-  const file = FUENTE_ARCHIVO[id]
-  return file ? loadCsv(file).length > 0 : false
-}
-export function fuentesConectadas(): Fuente[] {
-  return FUENTES.map((f) => ({ ...f, estado: fuenteConectada(f.id) ? 'conectada' : 'pendiente' }))
 }
 
 const num = (s: string | undefined): number | null => {
@@ -198,79 +212,36 @@ const slugify = (s: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, '-')
     .replace(/[^a-z0-9-]/g, '')
-
-/* Empareja un valor de columna "municipio" del CSV con nuestro slug canónico. */
 function matchSlug(municipioCsv: string): string | null {
-  const s = slugify(municipioCsv)
+  const s = slugify(municipioCsv || '')
   if (SUBREGION_DE[s]) return s
   const hit = MUNICIPIOS.find((m) => slugify(m.municipio) === s || m.slug === s)
   return hit ? hit.slug : null
 }
 
-/* ------------------------------------------------------ agregados por fuente */
-type CamaraAgg = { afectados: number; reabiertos: number; empleosBase: number; empleosActuales: number; perdidaCop: number; corte: string }
-function camaraDe(slug: string): CamaraAgg | null {
+/* Sobrescritura municipal opcional (Cámara / COTELCO) vía CSV. */
+function camaraDe(slug: string): { operativoPct: number; corte: string } | null {
   const rows = loadCsv('camara-comercio.csv').filter((r) => matchSlug(r.municipio) === slug)
   if (!rows.length) return null
-  const acc: CamaraAgg = { afectados: 0, reabiertos: 0, empleosBase: 0, empleosActuales: 0, perdidaCop: 0, corte: '' }
+  let af = 0
+  let re = 0
+  let corte = ''
   for (const r of rows) {
-    acc.afectados += num(r.negocios_afectados) ?? 0
-    acc.reabiertos += num(r.negocios_reabiertos) ?? 0
-    acc.empleosBase += num(r.empleos_base) ?? 0
-    acc.empleosActuales += num(r.empleos_actuales) ?? 0
-    acc.perdidaCop += num(r.perdida_estimada_cop) ?? 0
-    if (r.fecha_corte && r.fecha_corte > acc.corte) acc.corte = r.fecha_corte
+    af += num(r.negocios_afectados) ?? 0
+    re += num(r.negocios_reabiertos) ?? 0
+    if (r.fecha_corte && r.fecha_corte > corte) corte = r.fecha_corte
   }
-  return acc
+  if (af <= 0) return null
+  return { operativoPct: Math.round((re / af) * 100), corte }
 }
-
-function cotelcoDe(slug: string): { ocupacion: number; base: number; mes: string } | null {
+function cotelcoDe(slug: string): { operativoPct: number; mes: string } | null {
   const rows = loadCsv('cotelco.csv').filter((r) => matchSlug(r.municipio) === slug)
   if (!rows.length) return null
   const last = rows.sort((a, b) => (a.mes < b.mes ? -1 : 1)).at(-1)!
-  const ocupacion = num(last.ocupacion_pct)
-  const base = num(last.ocupacion_base_pct)
-  if (ocupacion == null || base == null || base <= 0) return null
-  return { ocupacion, base, mes: last.mes ?? '' }
-}
-
-function haciendaDe(slug: string): { recaudo: number; base: number; periodo: string } | null {
-  const rows = loadCsv('hacienda.csv').filter((r) => matchSlug(r.municipio) === slug)
-  if (!rows.length) return null
-  const last = rows.sort((a, b) => (a.periodo < b.periodo ? -1 : 1)).at(-1)!
-  const recaudo = num(last.recaudo_ica_cop)
-  const base = num(last.recaudo_base_cop)
-  if (recaudo == null || base == null || base <= 0) return null
-  return { recaudo, base, periodo: last.periodo ?? '' }
-}
-
-type TurismoAgg = { total: number; reabiertos: number; parciales: number; cerrados: number; diasBase: number; diasActual: number }
-function turismoDe(slug: string): TurismoAgg | null {
-  const rows = loadCsv('turismo-encuesta.csv').filter((r) => matchSlug(r.municipio) === slug)
-  if (!rows.length) return null
-  const acc: TurismoAgg = { total: 0, reabiertos: 0, parciales: 0, cerrados: 0, diasBase: 0, diasActual: 0 }
-  for (const r of rows) {
-    acc.total++
-    const e = (r.estado_operacion || '').toLowerCase()
-    if (e.startsWith('reab')) acc.reabiertos++
-    else if (e.startsWith('parc')) acc.parciales++
-    else if (e.startsWith('cerr')) acc.cerrados++
-    acc.diasBase += num(r.dias_base) ?? 0
-    acc.diasActual += num(r.dias_operacion) ?? 0
-  }
-  return acc
-}
-
-function plataformaDe(slug: string): { itinerarios: number; compartidos: number; clics: number } | null {
-  const rows = loadCsv('plataforma.csv').filter((r) => matchSlug(r.municipio) === slug)
-  if (!rows.length) return null
-  const acc = { itinerarios: 0, compartidos: 0, clics: 0 }
-  for (const r of rows) {
-    acc.itinerarios += num(r.itinerarios) ?? 0
-    acc.compartidos += num(r.planes_compartidos) ?? 0
-    acc.clics += num(r.clics_ficha) ?? 0
-  }
-  return acc
+  const o = num(last.ocupacion_pct)
+  const b = num(last.ocupacion_base_pct)
+  if (o == null || b == null || b <= 0) return null
+  return { operativoPct: Math.round((o / b) * 100), mes: last.mes ?? '' }
 }
 
 /* ----------------------------------------------- foto por municipio (directorio) */
@@ -294,142 +265,93 @@ export function directorioDe(slug: string): FotoDirectorio {
 }
 
 /* --------------------------------------------------------------- sub-índices */
-export type CalidadDato = 'verificado' | 'estimado' | 'preliminar' | 'pendiente'
+export type CalidadDato = 'verificado' | 'estimado'
 export type SubIndicador = {
-  id: IndicadorId
+  id: string
   label: string
   peso: number
-  valor: number | null // 0–100
+  valor: number // 0–100
   calidad: CalidadDato
-  fuente: string // etiqueta legible
-  detalle: string | null
+  fuente: string
+  detalle: string
 }
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n))
 
-// Máximo de itinerarios entre municipios (para normalizar la demanda).
-function maxItinerarios(): number {
-  let mx = 0
-  for (const m of MUNICIPIOS) mx = Math.max(mx, plataformaDe(m.slug)?.itinerarios ?? 0)
-  return mx
-}
-
 function subIndicadores(slug: string): SubIndicador[] {
   const dir = directorioDe(slug)
   const cam = camaraDe(slug)
-  const tur = turismoDe(slug)
   const cot = cotelcoDe(slug)
-  const hac = haciendaDe(slug)
-  const pla = plataformaDe(slug)
+  const canal = dir.afectados > 0 ? Math.round((dir.conCanal / dir.afectados) * 100) : 0
 
-  const out: SubIndicador[] = []
+  // 1) Comercio operativo — municipal (Cámara CSV) o referencia departamental (censo).
+  const comercio: SubIndicador = cam
+    ? {
+        id: 'comercio', label: 'Comercio reabierto', peso: 0.6,
+        valor: clamp(cam.operativoPct), calidad: 'verificado',
+        fuente: 'Cámara de Comercio de Manizales por Caldas',
+        detalle: `Censo municipal${cam.corte ? ` · corte ${cam.corte}` : ''}`,
+      }
+    : {
+        id: 'comercio', label: 'Comercio operativo', peso: 0.6,
+        valor: COMERCIO_OPERATIVO_DEPTO, calidad: 'estimado',
+        fuente: 'Censo Único Empresarial · Confecámaras',
+        detalle: `${CENSO.empresasFueraDeServicioPct}% de las empresas afectadas fuera de servicio (cifra departamental, ago-2026)`,
+      }
 
-  // 1) Reapertura — Cámara > encuesta de Turismo. El directorio NO alimenta este
-  //    indicador: su señal de "cierre declarado" (texto libre) es demasiado débil
-  //    para estimar un % de reapertura y daría una lectura falsamente optimista.
-  //    Sin feed oficial, el indicador queda pendiente y el índice no se calcula.
-  if (cam && cam.afectados > 0) {
-    out.push({
-      id: 'reapertura', label: 'Reapertura del comercio', peso: 0.4,
-      valor: clamp((cam.reabiertos / cam.afectados) * 100), calidad: 'verificado',
-      fuente: 'Cámara de Comercio de Manizales por Caldas',
-      detalle: `${cam.reabiertos} de ${cam.afectados} negocios reabiertos${cam.corte ? ` · corte ${cam.corte}` : ''}`,
-    })
-  } else if (tur && tur.total > 0) {
-    out.push({
-      id: 'reapertura', label: 'Reapertura del comercio', peso: 0.4,
-      valor: clamp(((tur.reabiertos + tur.parciales * 0.5) / tur.total) * 100), calidad: 'estimado',
-      fuente: 'Encuesta · Secretaría de Turismo de Caldas',
-      detalle: `${tur.reabiertos} reabiertos, ${tur.parciales} parciales de ${tur.total} prestadores`,
-    })
-  } else {
-    out.push({
-      id: 'reapertura', label: 'Reapertura del comercio', peso: 0.4, valor: null, calidad: 'pendiente',
-      fuente: 'Cámara de Comercio / Secretaría de Turismo',
-      detalle: dir.afectados > 0
-        ? `Directorio: ${dir.afectados} comercios afectados, ${dir.conCanal} con canal de venta activo, ${dir.cerradosDeclarados} declaran cierre`
-        : null,
-    })
+  // 2) Canal de venta activo — dato real del directorio, por municipio (señal leve).
+  const canalSub: SubIndicador = {
+    id: 'canal', label: 'Canal de venta activo', peso: 0.15,
+    valor: canal, calidad: 'verificado',
+    fuente: 'Directorio "Es natural ayudar a Caldas"',
+    detalle: `${dir.conCanal} de ${dir.afectados} comercios afectados conservan web, redes o teléfono`,
   }
 
-  // 2) Empleo — solo Cámara.
-  out.push(
-    cam && cam.empleosBase > 0
+  // 3) Alojamiento operativo — COTELCO (Manizales verificado; resto, referencia).
+  const cotMuni = cot?.operativoPct ?? (slug === 'manizales' ? ALOJAMIENTO_OPERATIVO_MANIZALES : null)
+  const aloj: SubIndicador =
+    cotMuni != null
       ? {
-          id: 'empleo', label: 'Empleo formal recuperado', peso: 0.2,
-          valor: clamp((cam.empleosActuales / cam.empleosBase) * 100), calidad: 'verificado',
-          fuente: 'Cámara de Comercio de Manizales por Caldas',
-          detalle: `${cam.empleosActuales.toLocaleString('es-CO')} de ${cam.empleosBase.toLocaleString('es-CO')} empleos`,
-        }
-      : { id: 'empleo', label: 'Empleo formal recuperado', peso: 0.2, valor: null, calidad: 'pendiente', fuente: 'Cámara de Comercio de Manizales por Caldas', detalle: null },
-  )
-
-  // 3) Ocupación — COTELCO.
-  out.push(
-    cot
-      ? {
-          id: 'ocupacion', label: 'Ocupación hotelera', peso: 0.15,
-          valor: clamp((cot.ocupacion / cot.base) * 100), calidad: 'verificado',
+          id: 'alojamiento', label: 'Alojamiento operativo', peso: 0.25,
+          valor: clamp(cotMuni), calidad: slug === 'manizales' ? 'verificado' : 'estimado',
           fuente: 'COTELCO Caldas',
-          detalle: `${cot.ocupacion}% este mes vs. ${cot.base}% base${cot.mes ? ` · ${cot.mes}` : ''}`,
+          detalle:
+            slug === 'manizales'
+              ? `${COTELCO_MANIZALES.camasHabilitadas.toLocaleString('es-CO')} de ${COTELCO_MANIZALES.camasTotales.toLocaleString('es-CO')} camas habilitadas (14-ago-2026)`
+              : `Referencia municipal`,
         }
-      : { id: 'ocupacion', label: 'Ocupación hotelera', peso: 0.15, valor: null, calidad: 'pendiente', fuente: 'COTELCO Caldas', detalle: null },
-  )
-
-  // 4) Recaudo — Hacienda.
-  out.push(
-    hac
-      ? {
-          id: 'recaudo', label: 'Recaudo de Industria y Comercio', peso: 0.15,
-          valor: clamp((hac.recaudo / hac.base) * 100), calidad: 'verificado',
-          fuente: 'Secretaría de Hacienda municipal',
-          detalle: `Recaudo ICA al ${hac.recaudo / hac.base < 1 ? Math.round((hac.recaudo / hac.base) * 100) : 100}% de la base${hac.periodo ? ` · ${hac.periodo}` : ''}`,
+      : {
+          id: 'alojamiento', label: 'Alojamiento operativo', peso: 0.25,
+          valor: COMERCIO_OPERATIVO_DEPTO, calidad: 'estimado',
+          fuente: 'Referencia departamental (censo)',
+          detalle: 'Sin balance hotelero municipal; se usa la operación comercial departamental',
         }
-      : { id: 'recaudo', label: 'Recaudo de Industria y Comercio', peso: 0.15, valor: null, calidad: 'pendiente', fuente: 'Secretaría de Hacienda municipal', detalle: null },
-  )
 
-  // 5) Demanda — plataforma (normalizada contra el municipio más buscado).
-  const mx = maxItinerarios()
-  out.push(
-    pla && mx > 0
-      ? {
-          id: 'demanda', label: 'Demanda turística enrutada', peso: 0.1,
-          valor: clamp((pla.itinerarios / mx) * 100), calidad: 'verificado',
-          fuente: 'Caldas es Natural · /demo',
-          detalle: `${pla.itinerarios} itinerarios, ${pla.compartidos} planes compartidos`,
-        }
-      : { id: 'demanda', label: 'Demanda turística enrutada', peso: 0.1, valor: null, calidad: 'pendiente', fuente: 'Caldas es Natural · /demo', detalle: null },
-  )
-
-  return out
+  return [comercio, canalSub, aloj]
 }
 
 /* --------------------------------------------------------------- índice + nivel */
-export type NivelReactivacion = 'sin-datos' | 'critico' | 'en-proceso' | 'avanzado'
+export type NivelReactivacion = 'sin-afectacion' | 'critico' | 'en-proceso' | 'avanzado'
 export type ReactivacionMunicipio = {
   slug: string
   municipio: string
   subregion: string
   directorio: FotoDirectorio
   sub: SubIndicador[]
-  indice: number | null // 0–100
-  cobertura: number // 0–1 — % del peso respaldado por datos
+  indice: number | null
+  calidad: CalidadDato // 'verificado' si TODOS los sub-indicadores lo son
   nivel: NivelReactivacion
-  /** Prioridad para enrutar visitantes (0–100). Solo datos REALES del directorio. */
   prioridad: number
   actualizado: string
 }
 
-function nivelDe(indice: number | null, cobertura: number): NivelReactivacion {
-  if (indice == null || cobertura < 0.2) return 'sin-datos'
+function nivelDe(indice: number | null): NivelReactivacion {
+  if (indice == null) return 'sin-afectacion'
   if (indice < 35) return 'critico'
   if (indice <= 65) return 'en-proceso'
   return 'avanzado'
 }
 
-// Prioridad de enrutamiento: dónde más ayuda haría llevar visitantes.
-// Solo datos reales (directorio): densidad de comercios afectados + cierres
-// declarados; si hay índice, se penaliza a los municipios ya avanzados.
 function maxAfectados(): number {
   let mx = 0
   for (const m of MUNICIPIOS) mx = Math.max(mx, directorioDe(m.slug).afectados)
@@ -439,7 +361,7 @@ function prioridadDe(slug: string, indice: number | null): number {
   const dir = directorioDe(slug)
   if (dir.afectados === 0) return 0
   const densidad = (dir.afectados / maxAfectados()) * 70
-  const cierres = dir.afectados > 0 ? (dir.cerradosDeclarados / dir.afectados) * 20 : 0
+  const cierres = (dir.cerradosDeclarados / dir.afectados) * 20
   const rezago = indice == null ? 10 : ((100 - indice) / 100) * 10
   return Math.round(clamp(densidad + cierres + rezago))
 }
@@ -449,34 +371,34 @@ export function reactivacionDe(slug: string): ReactivacionMunicipio {
   const municipio = base?.municipio ?? NOMBRE_DE[slug] ?? slug
   const subregion = base?.subregion ?? SUBREGION_DE[slug] ?? ''
   const directorio = directorioDe(slug)
-  const sub = subIndicadores(slug)
 
-  let wSum = 0
-  let vSum = 0
-  for (const s of sub) {
-    if (s.valor != null) {
-      wSum += s.peso
-      vSum += s.valor * s.peso
+  if (directorio.afectados === 0) {
+    return {
+      slug, municipio, subregion, directorio, sub: [], indice: null, calidad: 'verificado',
+      nivel: 'sin-afectacion', prioridad: 0, actualizado: new Date().toISOString().slice(0, 10),
     }
   }
-  const indice = wSum > 0 ? Math.round(vSum / wSum) : null
-  const cobertura = Math.round(wSum * 100) / 100
-  const prioridad = prioridadDe(slug, indice)
+
+  const sub = subIndicadores(slug)
+  const wSum = sub.reduce((a, s) => a + s.peso, 0)
+  const raw = sub.reduce((a, s) => a + s.valor * s.peso, 0) / wSum
+  // Penalización leve por cierres declarados en la ficha del directorio.
+  const penal = 1 - Math.min(0.3, (directorio.cerradosDeclarados / directorio.afectados) * 0.3)
+  const indice = Math.round(clamp(raw * penal))
+  const calidad: CalidadDato = sub.every((s) => s.calidad === 'verificado') ? 'verificado' : 'estimado'
 
   return {
-    slug, municipio, subregion, directorio, sub, indice, cobertura,
-    nivel: nivelDe(indice, cobertura),
-    prioridad,
+    slug, municipio, subregion, directorio, sub, indice, calidad,
+    nivel: nivelDe(indice),
+    prioridad: prioridadDe(slug, indice),
     actualizado: new Date().toISOString().slice(0, 10),
   }
 }
 
-/** Todos los municipios, ordenados por prioridad de enrutamiento (desc). */
 export function reactivacionTodos(): ReactivacionMunicipio[] {
   return MUNICIPIOS.map((m) => reactivacionDe(m.slug)).sort((a, b) => b.prioridad - a.prioridad)
 }
 
-/** Municipios afectados (con comercios en el directorio), por prioridad. */
 export function municipiosPrioritarios(): string[] {
   return reactivacionTodos()
     .filter((r) => r.directorio.afectados > 0)
@@ -491,7 +413,8 @@ export type ResumenReactivacion = {
   fuentesConectadas: number
   fuentesTotal: number
   indicePromedio: number | null
-  cobertura: number
+  comercioOperativoDepto: number
+  alojamientoOperativoManizales: number
   porSubregion: { subregion: string; municipios: number; afectados: number; indice: number | null }[]
 }
 
@@ -501,8 +424,9 @@ export function resumenReactivacion(): ResumenReactivacion {
   for (const c of COMERCIOS_SISMO) sectores[c.categoria] = (sectores[c.categoria] ?? 0) + 1
 
   const conIndice = all.filter((r) => r.indice != null)
-  const indicePromedio = conIndice.length ? Math.round(conIndice.reduce((a, r) => a + (r.indice ?? 0), 0) / conIndice.length) : null
-  const cobertura = Math.round((all.reduce((a, r) => a + r.cobertura, 0) / all.length) * 100) / 100
+  const indicePromedio = conIndice.length
+    ? Math.round(conIndice.reduce((a, r) => a + (r.indice ?? 0), 0) / conIndice.length)
+    : null
 
   const bySub = new Map<string, { municipios: number; afectados: number; indices: number[] }>()
   for (const r of all) {
@@ -517,10 +441,11 @@ export function resumenReactivacion(): ResumenReactivacion {
     comerciosAfectados: COMERCIOS_SISMO.length,
     municipiosAfectados: new Set(COMERCIOS_SISMO.map((c) => c.slug)).size,
     sectores,
-    fuentesConectadas: FUENTES.filter((f) => fuenteConectada(f.id)).length,
+    fuentesConectadas: FUENTES.filter((f) => f.estado === 'conectada').length,
     fuentesTotal: FUENTES.length,
     indicePromedio,
-    cobertura,
+    comercioOperativoDepto: COMERCIO_OPERATIVO_DEPTO,
+    alojamientoOperativoManizales: ALOJAMIENTO_OPERATIVO_MANIZALES,
     porSubregion: [...bySub.entries()].map(([subregion, e]) => ({
       subregion,
       municipios: e.municipios,
@@ -531,7 +456,7 @@ export function resumenReactivacion(): ResumenReactivacion {
 }
 
 export const NIVEL_LABEL: Record<NivelReactivacion, string> = {
-  'sin-datos': 'Sin datos suficientes',
+  'sin-afectacion': 'Sin comercio afectado registrado',
   critico: 'Crítico',
   'en-proceso': 'En proceso',
   avanzado: 'Avanzado',
