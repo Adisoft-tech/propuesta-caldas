@@ -13,7 +13,7 @@ import {
 import {
   Coffee, Droplets, Footprints, Compass, Landmark, UtensilsCrossed, Bird, Palette,
   User, Heart, Baby, Users, X, Check, RotateCcw, MapPin, ArrowRight, ChevronLeft, ChevronRight,
-  CalendarDays, Wand2, ExternalLink, AlertTriangle, Map, Share2, Copy,
+  CalendarDays, CalendarPlus, Wand2, ExternalLink, AlertTriangle, Map, Share2, Copy,
   ChefHat, BedDouble, HeartHandshake, Store, Globe, Phone, MessageCircle,
   Gauge, Clock, Star, Briefcase, TrendingUp, Database,
   Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
@@ -51,6 +51,9 @@ const t = {
     plan: 'Plan',
     q2Title: '¿Cuánto dura tu viaje?',
     q2Hint: 'Toca una opción',
+    q2More: 'Más días',
+    q2MoreHint: 'Escribe cuántos (6 a 12)',
+    q2Go: 'Listo',
     days: 'días',
     q3Title: '¿Con quién viajas?',
     q3Hint: 'Toca una opción',
@@ -140,6 +143,9 @@ const t = {
     plan: 'Plan',
     q2Title: 'How long is your trip?',
     q2Hint: 'Tap an option',
+    q2More: 'More days',
+    q2MoreHint: 'Type how many (6 to 12)',
+    q2Go: 'Done',
     days: 'days',
     q3Title: 'Who are you traveling with?',
     q3Hint: 'Tap an option',
@@ -437,15 +443,12 @@ export default function DemoExperience() {
               )}
 
               {step === 'dias' && (
-                <ChoiceStep
-                  title={T.q2Title}
-                  hint={T.q2Hint}
-                  columns={2}
-                  options={DIAS.map((d) => ({ id: String(d), label: { es: `${d} ${t.es.days}`, en: `${d} ${t.en.days}` }, icon: CalendarDays }))}
+                <DiasStep
+                  T={T}
                   lang={lang}
-                  selected={profile.dias != null ? String(profile.dias) : null}
-                  onPick={(id) => {
-                    setProfile((p) => ({ ...p, dias: Number(id) }))
+                  selected={profile.dias}
+                  onPick={(d) => {
+                    setProfile((p) => ({ ...p, dias: d }))
                     go('compania')
                   }}
                 />
@@ -1023,6 +1026,138 @@ function ChoiceStep({
             </motion.button>
           )
         })}
+      </motion.div>
+    </div>
+  )
+}
+
+/* ============================================ ¿Cuánto dura tu viaje? */
+const DIAS_MIN_CUSTOM = 6
+const DIAS_MAX_CUSTOM = 12
+
+function DiasStep({
+  T,
+  lang,
+  selected,
+  onPick,
+}: {
+  T: Dict
+  lang: Lang
+  selected: number | null
+  onPick: (dias: number) => void
+}) {
+  const [pending, setPending] = useState<number | null>(null)
+  const [customOpen, setCustomOpen] = useState(selected != null && selected > 5)
+  const [customValue, setCustomValue] = useState(selected && selected > 5 ? String(selected) : '7')
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  useEffect(() => { if (customOpen) inputRef.current?.focus() }, [customOpen])
+
+  const confirm = (d: number) => {
+    if (timer.current) return
+    setPending(d)
+    timer.current = setTimeout(() => {
+      timer.current = null
+      onPick(d)
+    }, 180)
+  }
+  const submitCustom = () => {
+    const n = Math.round(Number(customValue))
+    if (!Number.isFinite(n)) return
+    onPick(Math.max(DIAS_MIN_CUSTOM, Math.min(DIAS_MAX_CUSTOM, n)))
+  }
+  const current = pending ?? selected
+
+  const cardBase =
+    'group flex min-h-[64px] cursor-pointer items-center gap-4 rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] sm:p-5'
+
+  return (
+    <div className="mx-auto flex h-full w-full max-w-[720px] flex-col">
+      <div className="mb-5 text-center">
+        <h2 className="font-display text-2xl text-ink sm:text-3xl">{T.q2Title}</h2>
+        <p className="mt-1 text-sm text-cloud/65">{T.q2Hint}</p>
+      </div>
+
+      <motion.div
+        className="grid flex-1 content-center gap-3 grid-cols-1 sm:grid-cols-2"
+        initial="hidden"
+        animate="show"
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
+      >
+        {DIAS.map((d) => {
+          const active = current === d && !customOpen
+          return (
+            <motion.button
+              key={d}
+              type="button"
+              onClick={() => { setCustomOpen(false); confirm(d) }}
+              aria-pressed={active}
+              variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE_OUT } } }}
+              whileTap={{ scale: 0.97 }}
+              className={`${cardBase} ${
+                active
+                  ? 'border-accent bg-accent text-white shadow-md'
+                  : 'border-black/[0.08] bg-white text-ink hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-md'
+              }`}
+            >
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl transition ${active ? 'bg-white/20 text-white' : 'bg-accent/10 text-accent group-hover:bg-accent/15'}`}>
+                <CalendarDays className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 font-display text-[1.02rem] leading-tight sm:text-lg">
+                {d} {T.days}
+              </span>
+              {active && <Check className="ml-auto h-5 w-5 shrink-0" strokeWidth={3} />}
+            </motion.button>
+          )
+        })}
+
+        {/* Más días — se escribe manualmente */}
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE_OUT } } }}
+          className={`${cardBase} sm:col-span-2 ${
+            customOpen ? 'border-accent bg-white' : 'border-dashed border-accent/40 bg-white text-ink hover:border-accent/60 hover:shadow-md'
+          }`}
+        >
+          {customOpen ? (
+            <>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent">
+                <CalendarPlus className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <label htmlFor="dias-custom" className="block text-[0.78rem] font-medium text-cloud/70">
+                  {T.q2MoreHint}
+                </label>
+                <input
+                  ref={inputRef}
+                  id="dias-custom"
+                  type="number"
+                  inputMode="numeric"
+                  min={DIAS_MIN_CUSTOM}
+                  max={DIAS_MAX_CUSTOM}
+                  value={customValue}
+                  onChange={(e) => setCustomValue(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitCustom() } }}
+                  className="mt-0.5 w-24 rounded-lg border border-black/15 bg-white px-3 py-1.5 font-display text-lg text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={submitCustom}
+                className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+              >
+                {T.q2Go} <ArrowRight className="h-4 w-4" />
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setCustomOpen(true)} className="flex w-full items-center gap-4 text-left">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent transition group-hover:bg-accent/15">
+                <CalendarPlus className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 font-display text-[1.02rem] leading-tight sm:text-lg">{T.q2More}</span>
+            </button>
+          )}
+        </motion.div>
       </motion.div>
     </div>
   )

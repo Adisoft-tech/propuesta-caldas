@@ -26,7 +26,7 @@ const FUNCIONES: { icon: LucideIcon; text: string }[] = [
   { icon: ClipboardList, text: 'Perfil en 9 preguntas, sin registro' },
   { icon: Sparkles, text: 'Feed personalizado con explicación' },
   { icon: MessagesSquare, text: 'Asistente conversacional anclado al catálogo' },
-  { icon: Route, text: 'Itinerarios de 2 a 5 días' },
+  { icon: Route, text: 'Itinerarios de 2 a 12 días' },
   { icon: UtensilsCrossed, text: 'Plato típico y restaurantes por municipio' },
   { icon: BedDouble, text: 'Dónde dormir con fichas reales del catálogo' },
   { icon: HeartHandshake, text: 'Directorio de comercio local afectado por el sismo' },

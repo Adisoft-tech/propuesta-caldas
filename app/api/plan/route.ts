@@ -459,7 +459,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'invalid JSON' }, { status: 400 })
   }
 
-  const dias = Math.min(5, Math.max(2, Number(body.dias) || 3))
+  const dias = Math.min(12, Math.max(2, Math.round(Number(body.dias)) || 3))
   const intereses = Array.isArray(body.intereses) ? body.intereses.filter((i) => INTEREST_TIPO[i]) : []
   const wantTipos = new Set<number>(intereses.flatMap((i) => INTEREST_TIPO[i] ?? []))
 
@@ -623,10 +623,12 @@ export async function POST(req: Request) {
     // en coche que los une, con cada municipio señalado (A, B, C…) y las
     // distancias entre ellos — así el turista ve qué tan lejos está cada uno.
     const q = (m: string) => encodeURIComponent(`${m}, Caldas, Colombia`)
+    // Google Maps embed acepta ~9-10 paradas; si la ruta tiene más municipios se recorta.
+    const rutaMapa = uniqueMunis.slice(0, 10)
     const mapsEmbedUrl =
-      uniqueMunis.length <= 1
-        ? `https://www.google.com/maps?q=${q(uniqueMunis[0] ?? 'Caldas, Colombia')}&z=9&output=embed`
-        : `https://www.google.com/maps?saddr=${q(uniqueMunis[0]!)}&daddr=${uniqueMunis.slice(1).map(q).join('+to:')}&output=embed`
+      rutaMapa.length <= 1
+        ? `https://www.google.com/maps?q=${q(rutaMapa[0] ?? 'Caldas, Colombia')}&z=9&output=embed`
+        : `https://www.google.com/maps?saddr=${q(rutaMapa[0]!)}&daddr=${rutaMapa.slice(1).map(q).join('+to:')}&output=embed`
 
     const payload: PlanResponse = {
       days, usedInterests: intereses, note, intro, shareText, mapsAllUrl, mapsEmbedUrl, aiNarrative, impacto,

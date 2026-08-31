@@ -24,7 +24,7 @@ const PASOS = [
   {
     n: '4',
     title: 'Genera un itinerario',
-    desc: 'De 2 a 5 días, conectando municipios cercanos por subregión.',
+    desc: 'De 2 a 12 días, conectando municipios cercanos por subregión.',
   },
   {
     n: '5',

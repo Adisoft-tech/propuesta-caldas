@@ -13,7 +13,7 @@ const ITEMS: { icon: LucideIcon; text: string }[] = [
   { icon: ClipboardList, text: 'Perfil en 9 preguntas, sin registro' },
   { icon: Sparkles, text: 'Feed personalizado con explicación' },
   { icon: MessagesSquare, text: 'Asistente conversacional anclado' },
-  { icon: Route, text: 'Itinerarios de 2 a 5 días' },
+  { icon: Route, text: 'Itinerarios de 2 a 12 días' },
   { icon: MessageCircle, text: 'Compartir por WhatsApp' },
   { icon: MapPin, text: 'Rutas en Google Maps' },
   { icon: WifiOff, text: 'Itinerario sin conexión' },

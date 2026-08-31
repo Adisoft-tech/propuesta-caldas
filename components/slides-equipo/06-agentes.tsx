@@ -10,7 +10,7 @@ const AGENTES: { n: string; icon: LucideIcon; name: string; text: string }[] = [
   { n: '01', icon: UserCog, name: 'Perfilado', text: 'Convierte las 9 respuestas en un perfil de sesión que orienta el recorrido.' },
   { n: '02', icon: ListOrdered, name: 'Recomendación / ranking', text: 'Ordena las fichas según el perfil y explica por qué cada una aparece.' },
   { n: '03', icon: MessagesSquare, name: 'Conversacional (RAG)', text: 'Responde sobre fichas reales; declara cuando no tiene el dato.' },
-  { n: '04', icon: Route, name: 'Itinerarios', text: 'Conecta municipios cercanos por subregión en recorridos de 2 a 5 días.' },
+  { n: '04', icon: Route, name: 'Itinerarios', text: 'Conecta municipios cercanos por subregión en recorridos de 2 a 12 días.' },
   { n: '05', icon: ScanSearch, name: 'Análisis de brechas', text: 'Cruza la demanda observada contra la oferta publicada por municipio.' },
 ]
 

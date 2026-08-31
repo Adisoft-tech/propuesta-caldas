@@ -38,7 +38,7 @@ const AGENTES: { n: string; icon: LucideIcon; title: string; desc: string }[] = 
     n: '04',
     icon: Route,
     title: 'Itinerarios',
-    desc: 'Conecta municipios cercanos por subregión en recorridos de 2 a 5 días.',
+    desc: 'Conecta municipios cercanos por subregión en recorridos de 2 a 12 días.',
   },
   {
     n: '05',
