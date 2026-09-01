@@ -193,45 +193,51 @@ export const GASTRONOMIA_POR_SLUG: Record<string, PlatoMunicipio> = Object.fromE
 
 /* ----------------------------------------------------------------------------
  * Imagen de REFERENCIA del plato (no del restaurante). Fotos de dominio libre /
- * CC de Wikimedia Commons, descargadas a `public/gastronomia/` y agrupadas por
- * tipo de preparación (sopa, asado, frito de río, dulce tradicional, pan…).
- * Donde no hay foto del plato exacto se usa la del tipo más cercano; la UI la
+ * CC de Wikimedia Commons (o Wikipedia), descargadas a `public/gastronomia/`.
+ * Cada municipio apunta a la foto que mejor representa su plato; donde el plato
+ * exacto no está fotografiado se usa la del mismo tipo de preparación. La UI la
  * rotula como "imagen de referencia".
+ *
+ * Archivos: mondongo · chorizo · chuleta (chuleta valluna) · asado (fritanga) ·
+ * gelatina (gelatina de pata en vaso) · pionono (brazo de reina) · parva
+ * (repostería) · pandebono · sancocho · empanada · patacon · pescado-frito
+ * (mojarra/seco de pescado) · pescado (sudado/viudo) · melcocha (alfandoque) ·
+ * dulce-almibar (fruta en almíbar) · aguardiente · bocadillo.
  * -------------------------------------------------------------------------- */
 export const FOTO_POR_SLUG: Record<string, string> = {
   // Centro Sur
-  manizales: '/gastronomia/mondongo.jpg',
-  villamaria: '/gastronomia/asado.jpg',
-  chinchina: '/gastronomia/asado.jpg',
-  palestina: '/gastronomia/asado.jpg',
-  neira: '/gastronomia/bocadillo.jpg',
+  manizales: '/gastronomia/mondongo.jpg', // Mondongo caldense
+  villamaria: '/gastronomia/chorizo.jpg', // Chorizo de Villamaría
+  chinchina: '/gastronomia/chuleta.jpg', // Chuleta del Títere (chuleta valluna)
+  palestina: '/gastronomia/asado.jpg', // Fritanga de cerdo
+  neira: '/gastronomia/gelatina.jpg', // Corchos (gelatina de pata y leche)
   // Norte
-  salamina: '/gastronomia/changua.jpg', // macana: bebida láctea con galleta, visualmente afín
-  aguadas: '/gastronomia/pionono.jpg',
-  aranzazu: '/gastronomia/bocadillo.jpg',
-  pacora: '/gastronomia/bocadillo.jpg',
-  filadelfia: '/gastronomia/bocadillo.jpg',
-  'la-merced': '/gastronomia/pandebono.jpg',
-  marulanda: '/gastronomia/sancocho.jpg',
+  salamina: '/gastronomia/gelatina.jpg', // Macana (bebida láctea espesa en vaso)
+  aguadas: '/gastronomia/pionono.jpg', // Pionono de Aguadas
+  aranzazu: '/gastronomia/parva.jpg', // Ponqué blanco / parva
+  pacora: '/gastronomia/gelatina.jpg', // Gelatina blanca
+  filadelfia: '/gastronomia/parva.jpg', // Bizcochuelos de almidón de yuca
+  'la-merced': '/gastronomia/pandebono.jpg', // Pandequeso en horno de leña
+  marulanda: '/gastronomia/sancocho.jpg', // Sudado de oveja
   // Alto Occidente
-  riosucio: '/gastronomia/sancocho.jpg',
-  supia: '/gastronomia/bocadillo.jpg',
-  marmato: '/gastronomia/sancocho.jpg',
+  riosucio: '/gastronomia/sancocho.jpg', // Cena de gallina en hojas de bijao
+  supia: '/gastronomia/bocadillo.jpg', // Colaciones (dulce de Supía)
+  marmato: '/gastronomia/sancocho.jpg', // Sancocho de cancana
   // Bajo Occidente
-  anserma: '/gastronomia/empanada.jpg',
-  belalcazar: '/gastronomia/pandebono.jpg',
-  risaralda: '/gastronomia/patacon.jpg',
-  'san-jose': '/gastronomia/pescado.jpg',
-  viterbo: '/gastronomia/pescado.jpg',
+  anserma: '/gastronomia/empanada.jpg', // Empanadas de cambray
+  belalcazar: '/gastronomia/pandebono.jpg', // Pandebono montañero
+  risaralda: '/gastronomia/patacon.jpg', // Patacones de yuca con hogao
+  'san-jose': '/gastronomia/pescado-frito.jpg', // Cachama de río
+  viterbo: '/gastronomia/pescado-frito.jpg', // Pescado frito fresco
   // Alto Oriente
-  manzanares: '/gastronomia/bocadillo.jpg', // pan manzanareño y gelatina de pata
-  pensilvania: '/gastronomia/bocadillo.jpg',
-  marquetalia: '/gastronomia/bocadillo.jpg',
+  manzanares: '/gastronomia/aguardiente.jpg', // Aguardiente amarillo
+  pensilvania: '/gastronomia/dulce-almibar.jpg', // Dulces de toronja y papaya verde en almíbar
+  marquetalia: '/gastronomia/melcocha.jpg', // Alfandoques (melcocha de panela)
   // Magdalena Caldense
-  'la-dorada': '/gastronomia/pescado.jpg',
-  victoria: '/gastronomia/pescado.jpg',
-  norcasia: '/gastronomia/pescado.jpg',
-  samana: '/gastronomia/pescado.jpg',
+  'la-dorada': '/gastronomia/pescado.jpg', // Viudo de pescado de río
+  victoria: '/gastronomia/pescado-frito.jpg', // Pescado y asados de río
+  norcasia: '/gastronomia/pescado-frito.jpg', // Pescado frito
+  samana: '/gastronomia/pescado-frito.jpg', // Pescado frito con alfandoques
 }
 
 /** Fuentes públicas consultadas (2026-08). Ninguna cifra ni plato es inventado. */
