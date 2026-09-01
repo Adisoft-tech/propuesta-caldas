@@ -52,7 +52,7 @@ export const GASTRONOMIA: PlatoMunicipio[] = [
   {
     slug: 'neira', municipio: 'Neira', subregion: 'Centro Sur',
     plato: 'Corchos de Neira',
-    nota: 'Dulce tradicional hecho con gelatina de pata y leche; la morcilla neirana también es muy valorada.',
+    nota: 'Dulce poroso de panela y pata de res, batido y estirado hasta airearlo, que le da nombre a las Fiestas del Corcho; la morcilla neirana también es muy valorada.',
     tambien: ['Morcilla', 'Quesadillas', 'Dulce de la cereza del café'],
   },
 
@@ -199,10 +199,12 @@ export const GASTRONOMIA_POR_SLUG: Record<string, PlatoMunicipio> = Object.fromE
  * rotula como "imagen de referencia".
  *
  * Archivos: mondongo · chorizo · chuleta (chuleta valluna) · asado (fritanga) ·
- * gelatina (gelatina de pata en vaso) · pionono (brazo de reina) · parva
- * (repostería) · pandebono · sancocho · empanada · patacon · pescado-frito
- * (mojarra/seco de pescado) · pescado (sudado/viudo) · melcocha (alfandoque) ·
- * dulce-almibar (fruta en almíbar) · aguardiente · bocadillo.
+ * corcho (corcho de Neira, foto de Radio Nacional/RTVC) · gelatina (gelatina de
+ * pata en vaso) · pionono (brazo de reina) · parva (repostería) · pandebono ·
+ * sancocho · empanada · patacon · pescado-frito (mojarra/seco de pescado) ·
+ * pescado (sudado/viudo) · melcocha (alfandoque) · dulce-almibar (fruta en
+ * almíbar) · aguardiente · bocadillo. Todos de Wikimedia Commons salvo `corcho`
+ * (no hay imagen libre del corcho neirano; se usa la de Radio Nacional citada).
  * -------------------------------------------------------------------------- */
 export const FOTO_POR_SLUG: Record<string, string> = {
   // Centro Sur
@@ -210,7 +212,7 @@ export const FOTO_POR_SLUG: Record<string, string> = {
   villamaria: '/gastronomia/chorizo.jpg', // Chorizo de Villamaría
   chinchina: '/gastronomia/chuleta.jpg', // Chuleta del Títere (chuleta valluna)
   palestina: '/gastronomia/asado.jpg', // Fritanga de cerdo
-  neira: '/gastronomia/gelatina.jpg', // Corchos (gelatina de pata y leche)
+  neira: '/gastronomia/corcho.jpg', // Corchos de Neira (panela y pata de res, aireados)
   // Norte
   salamina: '/gastronomia/gelatina.jpg', // Macana (bebida láctea espesa en vaso)
   aguadas: '/gastronomia/pionono.jpg', // Pionono de Aguadas
@@ -247,6 +249,7 @@ export const FUENTES_GASTRONOMIA = [
   { label: 'Lifeder — Platos típicos de Caldas', url: 'https://www.lifeder.com/platos-tipicos-de-caldas/' },
   { label: 'BC Noticias — Cocina tradicional de Caldas', url: 'https://www.bcnoticias.com.co/cocina-tradicional-y-generalidades-de-la-gastronomia-de-caldas/' },
   { label: 'Radio Nacional — Cinco platos de Salamina', url: 'https://radionacional.co/cultura/cinco-platos-que-debe-probar-si-va-salamina-caldas' },
+  { label: 'Radio Nacional (RTVC) — Dulce de corcho de Neira (foto de referencia del corcho)', url: 'https://www.radionacional.co/dulces-de-colombia/historias/dulce-de-corcho-un-manjar-caldense-tipo-exportacion' },
   { label: 'Semana — El pescado de La Dorada', url: 'https://www.semana.com/turismo/articulo/el-pueblo-de-caldas-donde-se-come-un-delicioso-sancocho-de-pescado-es-un-lugar-ideal-para-los-amantes-de-la-naturaleza/202606/' },
   { label: 'Caldas es Natural — fichas de destinos', url: 'https://esnatural.caldas.gov.co/destinos/' },
   { label: 'Imágenes de referencia de los platos — Wikimedia Commons (dominio público / CC)', url: 'https://commons.wikimedia.org/' },
