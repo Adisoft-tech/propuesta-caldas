@@ -17,6 +17,7 @@ import {
   ChefHat, BedDouble, HeartHandshake, Store, Globe, Phone, MessageCircle,
   Gauge, Clock, Star, Briefcase, TrendingUp, Database,
   Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
+  Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2,
   type LucideIcon,
 } from 'lucide-react'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
@@ -121,6 +122,42 @@ const t = {
     verTablero: 'Ver el tablero de reactivación',
     dayAfectados: (n: number) => `${n} ${n === 1 ? 'comercio afectado' : 'comercios afectados'}`,
     comercioCerrado: 'Cerrado / evacuado',
+    /* --- Editar itinerario --- */
+    editItinerary: 'Editar itinerario',
+    editDone: 'Listo',
+    editHint: 'Agrega, cambia o quita lugares, restaurantes, alojamientos y operadores.',
+    removeItemLabel: 'Quitar',
+    addToSection: 'Agregar',
+    addFromCatalog: 'Del catálogo',
+    addByHand: 'A mano',
+    noMoreOptions: 'No hay más fichas del catálogo para este municipio.',
+    fieldName: 'Nombre',
+    fieldType: 'Tipo (opcional)',
+    fieldPlace: 'Dónde queda (opcional)',
+    addConfirm: 'Agregar',
+    cancel: 'Cancelar',
+    customBadge: 'Agregado por ti',
+    operadorBadge: 'Operador local',
+    operatorsTitle: 'Operadores de turismo afectados',
+    operatorsHelp: 'Agencias y operadores del municipio en el directorio del sismo. Contrátalos para el recorrido.',
+    /* --- Envío por correo --- */
+    approveTitle: 'Aprueba y recibe tu itinerario',
+    approveSub: 'Te lo enviamos al correo con los enlaces, el mapa y los operadores locales.',
+    emailField: 'Tu correo',
+    nameField: 'Tu nombre (opcional)',
+    hasDatesLabel: '¿Ya tienes fechas para el viaje? (opcional)',
+    startDateField: 'Fecha de inicio',
+    datesNote: 'Si pones fecha, adjuntamos un calendario (.ics) para sumar el plan día por día.',
+    sendEmail: 'Enviar a mi correo',
+    sending: 'Enviando…',
+    sentOkTitle: '¡Listo! Revisa tu correo',
+    sentOkBody: (e: string) => `Te enviamos el itinerario a ${e}.`,
+    noProviderTitle: 'Descarga tu calendario',
+    noProviderBody: 'Esta demo aún no tiene proveedor de correo, pero puedes bajar el itinerario como calendario.',
+    downloadIcs: 'Descargar calendario (.ics)',
+    sendErr: 'No se pudo enviar. Intenta de nuevo en un momento.',
+    emailInvalid: 'Escribe un correo válido.',
+    sendAnother: 'Enviar a otro correo',
   },
   en: {
     reset: 'Restart demo',
@@ -212,6 +249,42 @@ const t = {
     verTablero: 'Open the recovery dashboard',
     dayAfectados: (n: number) => `${n} affected ${n === 1 ? 'business' : 'businesses'}`,
     comercioCerrado: 'Closed / evacuated',
+    /* --- Edit itinerary --- */
+    editItinerary: 'Edit itinerary',
+    editDone: 'Done',
+    editHint: 'Add, swap or remove places, restaurants, lodging and operators.',
+    removeItemLabel: 'Remove',
+    addToSection: 'Add',
+    addFromCatalog: 'From catalog',
+    addByHand: 'By hand',
+    noMoreOptions: 'No more catalog listings for this town.',
+    fieldName: 'Name',
+    fieldType: 'Type (optional)',
+    fieldPlace: 'Where it is (optional)',
+    addConfirm: 'Add',
+    cancel: 'Cancel',
+    customBadge: 'Added by you',
+    operadorBadge: 'Local operator',
+    operatorsTitle: 'Tour operators hit by the quake',
+    operatorsHelp: 'Local agencies and operators from the earthquake directory. Hire them for the trip.',
+    /* --- Email delivery --- */
+    approveTitle: 'Approve and get your itinerary',
+    approveSub: 'We email it to you with the links, the map and the local operators.',
+    emailField: 'Your email',
+    nameField: 'Your name (optional)',
+    hasDatesLabel: 'Do you have dates for the trip yet? (optional)',
+    startDateField: 'Start date',
+    datesNote: 'With a date we attach a calendar (.ics) to add the plan day by day.',
+    sendEmail: 'Send to my email',
+    sending: 'Sending…',
+    sentOkTitle: 'Done! Check your inbox',
+    sentOkBody: (e: string) => `We sent the itinerary to ${e}.`,
+    noProviderTitle: 'Download your calendar',
+    noProviderBody: 'This demo has no email provider yet, but you can download the itinerary as a calendar.',
+    downloadIcs: 'Download calendar (.ics)',
+    sendErr: 'Could not send. Try again in a moment.',
+    emailInvalid: 'Enter a valid email.',
+    sendAnother: 'Send to another email',
   },
 }
 type Dict = typeof t['es']
@@ -330,6 +403,15 @@ const KIND_ICON: Record<PlanItem['kind'], LucideIcon> = {
   gastronomia: UtensilsCrossed,
   alojamiento: BedDouble,
   agencia: Briefcase,
+}
+
+/* Edición del itinerario: secciones de fichas + acciones sobre la copia editable. */
+type EditSection = 'items' | 'comer' | 'dormir'
+type DayEdit = {
+  removeItem: (sec: EditSection, idx: number) => void
+  addItem: (sec: EditSection, it: PlanItem) => void
+  removeOperador: (idx: number) => void
+  addOperador: (c: PlanComercio) => void
 }
 
 /* ================================================================== Root */
@@ -1274,8 +1356,11 @@ function Result({
   const [state, setState] = useState<FetchState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [copied, setCopied] = useState(false)
+  /* Copia editable del plan: el usuario puede agregar / cambiar / quitar. */
+  const [draft, setDraft] = useState<PlanResponse | null>(null)
+  const [editing, setEditing] = useState(false)
 
-  const shareText = state.status === 'ok' ? state.plan.shareText : ''
+  const shareText = draft?.shareText ?? ''
   const onCopy = useCallback(() => {
     if (!shareText) return
     navigator.clipboard?.writeText(shareText).then(
@@ -1286,6 +1371,39 @@ function Result({
       () => {},
     )
   }, [shareText])
+
+  /* -------- Mutaciones del itinerario (sobre la copia editable) -------- */
+  const mutateDay = useCallback((n: number, fn: (d: PlanDay) => PlanDay) => {
+    setDraft((prev) =>
+      prev ? { ...prev, days: prev.days.map((d) => (d.n === n ? fn(d) : d)) } : prev,
+    )
+  }, [])
+
+  const dayEditor = useCallback(
+    (n: number): DayEdit => ({
+      removeItem: (sec, idx) =>
+        mutateDay(n, (d) => ({ ...d, [sec]: (d[sec] ?? []).filter((_, i) => i !== idx) })),
+      addItem: (sec, it) =>
+        mutateDay(n, (d) => ({
+          ...d,
+          [sec]: [...(d[sec] ?? []), it],
+          opciones: d.opciones
+            ? { ...d.opciones, [sec]: d.opciones[sec].filter((o) => !it.link || o.link !== it.link) }
+            : d.opciones,
+        })),
+      removeOperador: (idx) =>
+        mutateDay(n, (d) => ({ ...d, operadores: (d.operadores ?? []).filter((_, i) => i !== idx) })),
+      addOperador: (c) =>
+        mutateDay(n, (d) => ({
+          ...d,
+          operadores: [...(d.operadores ?? []), c],
+          opciones: d.opciones
+            ? { ...d.opciones, operadores: d.opciones.operadores.filter((o) => o.negocio !== c.negocio) }
+            : d.opciones,
+        })),
+    }),
+    [mutateDay],
+  )
 
   useEffect(() => {
     let alive = true
@@ -1302,7 +1420,11 @@ function Result({
         return r.json() as Promise<PlanResponse>
       })
       .then((plan) => {
-        if (alive) setState({ status: 'ok', plan })
+        if (alive) {
+          setState({ status: 'ok', plan })
+          setDraft(typeof structuredClone === 'function' ? structuredClone(plan) : JSON.parse(JSON.stringify(plan)))
+          setEditing(false)
+        }
       })
       .catch((e) => {
         if (alive && (e as Error).name !== 'AbortError') setState({ status: 'error' })
@@ -1317,7 +1439,7 @@ function Result({
   }, [attempt, lang])
 
   const interesLabels = INTERESES.filter((it) =>
-    (state.status === 'ok' ? state.plan.usedInterests : profile.intereses).includes(it.id),
+    (draft ? draft.usedInterests : profile.intereses).includes(it.id),
   )
 
   return (
@@ -1378,24 +1500,54 @@ function Result({
           </div>
         )}
 
-        {state.status === 'ok' && (
+        {state.status === 'ok' && draft && (
           <div className="space-y-3 pb-1">
-            {state.plan.intro && (
+            {draft.intro && (
               <p className="rounded-xl bg-accent/[0.05] px-3.5 py-2.5 text-[0.84rem] leading-snug text-ink/80">
-                {state.plan.intro}
+                {draft.intro}
               </p>
             )}
 
-            {state.plan.impacto && <ImpactoPanel impacto={state.plan.impacto} T={T} />}
+            {draft.impacto && <ImpactoPanel impacto={draft.impacto} T={T} />}
+
+            {/* Barra de edición del itinerario */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/15 bg-white px-3 py-2">
+              <p className="text-[0.74rem] leading-snug text-cloud/70">
+                {editing ? T.editHint : T.approveSub}
+              </p>
+              <button
+                type="button"
+                onClick={() => setEditing((v) => !v)}
+                className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.78rem] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
+                  editing
+                    ? 'bg-accent text-white hover:bg-accent-hover'
+                    : 'border border-accent/30 bg-white text-accent hover:bg-accent/[0.06]'
+                }`}
+              >
+                {editing ? <Check className="h-4 w-4" strokeWidth={3} /> : <Pencil className="h-4 w-4" />}
+                {editing ? T.editDone : T.editItinerary}
+              </button>
+            </div>
 
             {/* Fila horizontal de columnas por día */}
             <div className="relative">
-              <div className="flex h-[min(58vh,520px)] snap-x gap-3 overflow-x-auto overflow-y-hidden pb-2">
-                {state.plan.days.map((day, di) => (
-                  <DayColumn key={day.n} day={day} index={di} reduce={reduce} T={T} />
+              <div
+                className={`flex snap-x gap-3 overflow-x-auto overflow-y-hidden pb-2 ${
+                  editing ? 'h-[min(72vh,680px)]' : 'h-[min(58vh,520px)]'
+                }`}
+              >
+                {draft.days.map((day, di) => (
+                  <DayColumn
+                    key={day.n}
+                    day={day}
+                    index={di}
+                    reduce={reduce}
+                    T={T}
+                    edit={editing ? dayEditor(day.n) : null}
+                  />
                 ))}
               </div>
-              {state.plan.days.length > 2 && (
+              {draft.days.length > 2 && (
                 <div
                   aria-hidden
                   className="pointer-events-none absolute bottom-2 right-0 top-0 w-12 bg-gradient-to-l from-[#FBFAF6] to-transparent"
@@ -1403,20 +1555,20 @@ function Result({
               )}
             </div>
 
-            {state.plan.days.length > 2 && (
+            {draft.days.length > 2 && (
               <p className="flex items-center justify-center gap-1 text-[0.7rem] font-medium text-cloud/50">
                 {T.swipeDays} <ChevronRight className="h-3.5 w-3.5" />
               </p>
             )}
 
-            {state.plan.note && (
+            {draft.note && (
               <p className="rounded-xl border border-accent/15 bg-accent/[0.05] px-3 py-2 text-[0.76rem] leading-snug text-cloud/70">
-                {state.plan.note}
+                {draft.note}
               </p>
             )}
 
             {/* Mapa de la ruta, a todo el ancho */}
-            {state.plan.mapsEmbedUrl && (
+            {draft.mapsEmbedUrl && (
               <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white">
                 <div className="flex items-center justify-between gap-2 bg-accent/[0.05] px-3.5 py-2">
                   <p className="flex items-center gap-1.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-accent/75">
@@ -1425,7 +1577,7 @@ function Result({
                   <p className="truncate text-[0.66rem] text-cloud/55">{T.mapHint}</p>
                 </div>
                 <iframe
-                  src={state.plan.mapsEmbedUrl}
+                  src={draft.mapsEmbedUrl}
                   title={T.mapTitle}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -1437,7 +1589,7 @@ function Result({
             {/* Acciones del plan */}
             <div className="flex flex-col gap-2 sm:flex-row">
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(state.plan.shareText)}`}
+                href={`https://wa.me/?text=${encodeURIComponent(draft.shareText)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-3 py-2.5 text-[0.82rem] font-semibold text-white shadow-sm transition hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
@@ -1454,7 +1606,7 @@ function Result({
                 {copied ? T.copied : T.copy}
               </button>
               <a
-                href={state.plan.mapsAllUrl}
+                href={draft.mapsAllUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-3 py-2.5 text-[0.82rem] font-semibold text-cloud/80 transition hover:border-accent/40 hover:text-accent active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
@@ -1462,6 +1614,9 @@ function Result({
                 <Map className="h-4 w-4" /> {T.mapsAll}
               </a>
             </div>
+
+            {/* Aprobar y recibir por correo (con calendario opcional) */}
+            <EmailPanel plan={draft} lang={lang} T={T} />
 
             <button
               type="button"
@@ -1483,18 +1638,22 @@ function DayColumn({
   index,
   reduce,
   T,
+  edit,
 }: {
   day: PlanDay
   index: number
   reduce: boolean
   T: Dict
+  edit: DayEdit | null
 }) {
   return (
     <motion.article
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: reduce ? 0 : index * 0.06, ease: EASE_OUT }}
-      className="flex h-full w-[85vw] max-w-[340px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/[0.07] bg-white shadow-sm sm:w-[320px]"
+      className={`flex h-full w-[85vw] max-w-[340px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border bg-white shadow-sm sm:w-[320px] ${
+        edit ? 'border-accent/40 ring-1 ring-accent/20' : 'border-black/[0.07]'
+      }`}
     >
       {/* Cabecera del día */}
       <header className="shrink-0 border-b border-black/[0.06] bg-accent/[0.06] px-3.5 py-3">
@@ -1536,10 +1695,22 @@ function DayColumn({
         )}
 
         <ColSection icon={Compass} title={T.activitiesTitle} tone="green">
-          {day.items.length === 0 ? (
+          {day.items.length === 0 && !edit ? (
             <p className="px-3.5 py-2.5 text-[0.78rem] text-cloud/60">{T.emptyDay}</p>
           ) : (
-            <ItemRows items={day.items} T={T} />
+            <ItemRows
+              items={day.items}
+              T={T}
+              onRemove={edit ? (i) => edit.removeItem('items', i) : undefined}
+            />
+          )}
+          {edit && (
+            <AddPanel
+              options={day.opciones?.items ?? []}
+              sec="items"
+              onAdd={(it) => edit.addItem('items', it)}
+              T={T}
+            />
           )}
         </ColSection>
 
@@ -1570,15 +1741,49 @@ function DayColumn({
         )}
 
         {/* Fichas reales de Gastronomía y Alojamiento del catálogo */}
-        {day.comer && day.comer.length > 0 && (
+        {((day.comer && day.comer.length > 0) || edit) && (
           <ColSection icon={UtensilsCrossed} title={T.eatTitle} tone="orange">
-            <ItemRows items={day.comer} T={T} />
+            <ItemRows
+              items={day.comer ?? []}
+              T={T}
+              onRemove={edit ? (i) => edit.removeItem('comer', i) : undefined}
+            />
+            {edit && (
+              <AddPanel
+                options={day.opciones?.comer ?? []}
+                sec="comer"
+                onAdd={(it) => edit.addItem('comer', it)}
+                T={T}
+              />
+            )}
           </ColSection>
         )}
-        {day.dormir && day.dormir.length > 0 && (
+        {((day.dormir && day.dormir.length > 0) || edit) && (
           <ColSection icon={BedDouble} title={T.stayTitle} tone="blue">
-            <ItemRows items={day.dormir} T={T} />
+            <ItemRows
+              items={day.dormir ?? []}
+              T={T}
+              onRemove={edit ? (i) => edit.removeItem('dormir', i) : undefined}
+            />
+            {edit && (
+              <AddPanel
+                options={day.opciones?.dormir ?? []}
+                sec="dormir"
+                onAdd={(it) => edit.addItem('dormir', it)}
+                T={T}
+              />
+            )}
           </ColSection>
+        )}
+
+        {/* Operadores de turismo afectados — en la misma línea del itinerario */}
+        {((day.operadores && day.operadores.length > 0) || edit) && (
+          <OperadoresSection
+            operadores={day.operadores ?? []}
+            opciones={day.opciones?.operadores ?? []}
+            T={T}
+            edit={edit}
+          />
         )}
 
         {/* Directorio "Es natural ayudar a Caldas" (comercios del sismo) */}
@@ -1587,6 +1792,254 @@ function DayColumn({
         )}
       </div>
     </motion.article>
+  )
+}
+
+/* Panel para agregar una ficha a una sección del día: del catálogo (opciones que
+   el motor ya trajo, sin conexión) o escrita a mano por el usuario. */
+function AddPanel({
+  options,
+  sec,
+  onAdd,
+  T,
+}: {
+  options: PlanItem[]
+  sec: EditSection
+  onAdd: (it: PlanItem) => void
+  T: Dict
+}) {
+  const [open, setOpen] = useState<null | 'catalogo' | 'mano'>(null)
+  const [nombre, setNombre] = useState('')
+  const [tipo, setTipo] = useState('')
+  const [lugar, setLugar] = useState('')
+
+  const kindFor: PlanItem['kind'] =
+    sec === 'comer' ? 'gastronomia' : sec === 'dormir' ? 'alojamiento' : 'experiencia'
+
+  const submitCustom = () => {
+    const title = nombre.trim()
+    if (!title) return
+    onAdd({
+      title,
+      tipo: tipo.trim() || T.customBadge,
+      link: '',
+      image: null,
+      mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title} ${lugar} Caldas Colombia`)}`,
+      kind: kindFor,
+      lugar: lugar.trim() || '—',
+      lat: null,
+      lng: null,
+      dificultad: null,
+      duracion: null,
+      rating: null,
+      tel: null,
+      whatsapp: null,
+      web: null,
+      desc: null,
+      origen: 'personalizado',
+    })
+    setNombre('')
+    setTipo('')
+    setLugar('')
+    setOpen(null)
+  }
+
+  return (
+    <div className="border-t border-dashed border-accent/25 bg-accent/[0.03] px-3 py-2">
+      <div className="flex gap-1.5">
+        <button
+          type="button"
+          onClick={() => setOpen(open === 'catalogo' ? null : 'catalogo')}
+          className="inline-flex min-h-[32px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-accent/30 bg-white px-2.5 py-1 text-[0.7rem] font-semibold text-accent transition hover:bg-accent/[0.06]"
+        >
+          <Plus className="h-3.5 w-3.5" /> {T.addFromCatalog}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen(open === 'mano' ? null : 'mano')}
+          className="inline-flex min-h-[32px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-accent/30 bg-white px-2.5 py-1 text-[0.7rem] font-semibold text-accent transition hover:bg-accent/[0.06]"
+        >
+          <Pencil className="h-3.5 w-3.5" /> {T.addByHand}
+        </button>
+      </div>
+
+      {open === 'catalogo' && (
+        <div className="mt-2 space-y-1">
+          {options.length === 0 ? (
+            <p className="px-1 py-1 text-[0.7rem] text-cloud/60">{T.noMoreOptions}</p>
+          ) : (
+            options.map((o, i) => (
+              <button
+                key={`${o.link}-${i}`}
+                type="button"
+                onClick={() => onAdd(o)}
+                className="flex w-full items-start gap-1.5 rounded-lg border border-black/[0.06] bg-white px-2 py-1.5 text-left transition hover:border-accent/40 hover:bg-accent/[0.04]"
+              >
+                <Plus className="mt-[2px] h-3.5 w-3.5 shrink-0 text-accent" />
+                <span className="min-w-0">
+                  <span className="block truncate text-[0.78rem] font-semibold text-ink">{o.title}</span>
+                  <span className="block truncate text-[0.66rem] text-cloud/60">
+                    {o.tipo}
+                    {o.lugar ? ` · ${o.lugar}` : ''}
+                  </span>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+
+      {open === 'mano' && (
+        <div className="mt-2 space-y-1.5">
+          <input
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            placeholder={T.fieldName}
+            className="w-full rounded-lg border border-black/[0.12] bg-white px-2.5 py-1.5 text-[0.78rem] text-ink outline-none focus:border-accent"
+          />
+          <input
+            value={tipo}
+            onChange={(e) => setTipo(e.target.value)}
+            placeholder={T.fieldType}
+            className="w-full rounded-lg border border-black/[0.12] bg-white px-2.5 py-1.5 text-[0.78rem] text-ink outline-none focus:border-accent"
+          />
+          <input
+            value={lugar}
+            onChange={(e) => setLugar(e.target.value)}
+            placeholder={T.fieldPlace}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                submitCustom()
+              }
+            }}
+            className="w-full rounded-lg border border-black/[0.12] bg-white px-2.5 py-1.5 text-[0.78rem] text-ink outline-none focus:border-accent"
+          />
+          <button
+            type="button"
+            onClick={submitCustom}
+            disabled={!nombre.trim()}
+            className="inline-flex min-h-[32px] w-full cursor-pointer items-center justify-center gap-1 rounded-full bg-accent px-3 py-1 text-[0.74rem] font-semibold text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" /> {T.addConfirm}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* Operadores de turismo del municipio afectados por el sismo (directorio público).
+   Se muestran dentro de la columna del día — en la misma línea del itinerario. */
+function OperadoresSection({
+  operadores,
+  opciones,
+  T,
+  edit,
+}: {
+  operadores: PlanComercio[]
+  opciones: PlanComercio[]
+  T: Dict
+  edit: DayEdit | null
+}) {
+  const [openAdd, setOpenAdd] = useState(false)
+  const iconFor = (c: string) =>
+    c.startsWith('tel:') ? Phone : /wa\.me|whatsapp/i.test(c) ? MessageCircle : c.includes('instagram.com') ? Store : Globe
+
+  return (
+    <section className="border-t border-black/[0.06] bg-[#6C3A8E]/[0.06]">
+      <h4 className="flex items-center gap-1.5 px-3.5 pt-2.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-[#6C3A8E]">
+        <Briefcase className="h-3.5 w-3.5 shrink-0" /> {T.operatorsTitle}
+      </h4>
+      <p className="px-3.5 pt-0.5 text-[0.72rem] leading-snug text-cloud/70">{T.operatorsHelp}</p>
+      <ul className="space-y-1.5 px-3.5 py-2.5">
+        {operadores.length === 0 && !edit && (
+          <li className="text-[0.72rem] text-cloud/55">{T.emptyDay}</li>
+        )}
+        {operadores.map((c, i) => {
+          const Icon = iconFor(c.contacto)
+          return (
+            <li key={`${c.negocio}-${i}`} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5">
+                  <span className="truncate text-[0.82rem] font-semibold leading-tight text-ink">{c.negocio}</span>
+                  {c.cerrado && (
+                    <span className="shrink-0 rounded-full bg-[#6C3A8E]/15 px-1.5 py-0.5 text-[0.56rem] font-bold uppercase tracking-wide text-[#6C3A8E]">
+                      {T.comercioCerrado}
+                    </span>
+                  )}
+                </span>
+                <span className="block truncate text-[0.7rem] text-cloud/65">
+                  {c.categoria} · {c.producto}
+                </span>
+                {c.direccion && (
+                  <span className="mt-0.5 flex items-start gap-1 text-[0.66rem] text-cloud/55">
+                    <MapPin className="mt-[2px] h-3 w-3 shrink-0" aria-hidden /> {c.direccion}
+                  </span>
+                )}
+              </span>
+              {c.contacto && (
+                <a
+                  href={c.contacto}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${T.support}: ${c.negocio}`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#6C3A8E]/30 bg-white px-2.5 py-1 text-[0.68rem] font-semibold text-[#6C3A8E] transition hover:bg-[#6C3A8E]/[0.06]"
+                >
+                  <Icon className="h-3 w-3" /> {T.support}
+                </a>
+              )}
+              {edit && (
+                <button
+                  type="button"
+                  onClick={() => edit.removeOperador(i)}
+                  aria-label={`${T.removeItemLabel}: ${c.negocio}`}
+                  className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.1] bg-white text-cloud/60 transition hover:border-rose-300 hover:text-rose-500"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      {edit && (
+        <div className="border-t border-dashed border-[#6C3A8E]/25 px-3 py-2">
+          <button
+            type="button"
+            onClick={() => setOpenAdd((v) => !v)}
+            className="inline-flex min-h-[32px] w-full cursor-pointer items-center justify-center gap-1 rounded-full border border-[#6C3A8E]/30 bg-white px-2.5 py-1 text-[0.7rem] font-semibold text-[#6C3A8E] transition hover:bg-[#6C3A8E]/[0.06]"
+          >
+            <Plus className="h-3.5 w-3.5" /> {T.addToSection}
+          </button>
+          {openAdd && (
+            <div className="mt-2 space-y-1">
+              {opciones.length === 0 ? (
+                <p className="px-1 py-1 text-[0.7rem] text-cloud/60">{T.noMoreOptions}</p>
+              ) : (
+                opciones.map((o, i) => (
+                  <button
+                    key={`${o.negocio}-${i}`}
+                    type="button"
+                    onClick={() => edit.addOperador(o)}
+                    className="flex w-full items-start gap-1.5 rounded-lg border border-black/[0.06] bg-white px-2 py-1.5 text-left transition hover:border-[#6C3A8E]/40 hover:bg-[#6C3A8E]/[0.04]"
+                  >
+                    <Plus className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[#6C3A8E]" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[0.78rem] font-semibold text-ink">{o.negocio}</span>
+                      <span className="block truncate text-[0.66rem] text-cloud/60">
+                        {o.categoria} · {o.producto}
+                      </span>
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -1668,13 +2121,21 @@ function IconLink({
 
 /* Lista de fichas reales del catálogo (itinerario, "comer" y "dormir").
    Solo se pinta lo que existe: nada inventado. */
-function ItemRows({ items, T }: { items: PlanItem[]; T: Dict }) {
+function ItemRows({
+  items,
+  T,
+  onRemove,
+}: {
+  items: PlanItem[]
+  T: Dict
+  onRemove?: (idx: number) => void
+}) {
   return (
     <ul className="divide-y divide-black/[0.05]">
       {items.map((item, i) => {
         const Icon = KIND_ICON[item.kind] ?? Sparkles
         return (
-          <li key={`${item.link}-${i}`} className="px-3 py-2.5">
+          <li key={`${item.link || item.title}-${i}`} className="px-3 py-2.5">
             <div className="flex gap-2.5">
               <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent/10 text-accent">
                 {item.image ? (
@@ -1686,10 +2147,32 @@ function ItemRows({ items, T }: { items: PlanItem[]; T: Dict }) {
               </span>
 
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 font-display text-[0.9rem] leading-snug text-ink">{item.title}</p>
+                <div className="flex items-start gap-1.5">
+                  <p className="line-clamp-2 flex-1 font-display text-[0.9rem] leading-snug text-ink">{item.title}</p>
+                  {onRemove && (
+                    <button
+                      type="button"
+                      onClick={() => onRemove(i)}
+                      aria-label={`${T.removeItemLabel}: ${item.title}`}
+                      className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.1] bg-white text-cloud/60 transition hover:border-rose-300 hover:text-rose-500"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
 
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <MetaChip icon={Icon}>{item.tipo}</MetaChip>
+                  {item.origen === 'personalizado' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent">
+                      <Pencil className="h-2.5 w-2.5" /> {T.customBadge}
+                    </span>
+                  )}
+                  {item.origen === 'operador' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#6C3A8E]/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-[#6C3A8E]">
+                      <Briefcase className="h-2.5 w-2.5" /> {T.operadorBadge}
+                    </span>
+                  )}
                   {item.dificultad && (
                     <MetaChip icon={Gauge} title={T.difficultyLabel}>{item.dificultad}</MetaChip>
                   )}
@@ -1711,7 +2194,9 @@ function ItemRows({ items, T }: { items: PlanItem[]; T: Dict }) {
                 </p>
 
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <IconLink href={item.link} icon={ExternalLink} label={`${T.viewSheet}: ${item.title}`} />
+                  {item.link && (
+                    <IconLink href={item.link} icon={ExternalLink} label={`${T.viewSheet}: ${item.title}`} />
+                  )}
                   <IconLink href={item.mapsUrl} icon={Map} label={`${T.maps}: ${item.title}`} />
                   {item.whatsapp && (
                     <IconLink
@@ -1830,6 +2315,223 @@ function ImpactoPanel({ impacto, T }: { impacto: PlanImpacto; T: Dict }) {
         </div>
       </div>
     </section>
+  )
+}
+
+/* Aprobar el itinerario y recibirlo por correo. Fecha opcional: si se indica, el
+   correo lleva un calendario (.ics) con un evento por día. Sin proveedor de
+   correo configurado, se ofrece la descarga directa del .ics. */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function b64ToBlob(b64: string, type: string): Blob {
+  const bin = atob(b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new Blob([bytes], { type })
+}
+
+type SendState =
+  | { s: 'idle' }
+  | { s: 'sending' }
+  | { s: 'ok'; email: string; ics: string | null }
+  | { s: 'no-provider'; ics: string | null }
+  | { s: 'error' }
+
+function EmailPanel({ plan, lang, T }: { plan: PlanResponse; lang: Lang; T: Dict }) {
+  const [email, setEmail] = useState('')
+  const [nombre, setNombre] = useState('')
+  const [hasDates, setHasDates] = useState(false)
+  const [fecha, setFecha] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [send, setSend] = useState<SendState>({ s: 'idle' })
+
+  const emailOk = EMAIL_RE.test(email.trim())
+
+  const downloadIcs = (b64: string) => {
+    try {
+      const url = URL.createObjectURL(b64ToBlob(b64, 'text/calendar'))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'itinerario-caldas.ics'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 2000)
+    } catch {
+      /* noop */
+    }
+  }
+
+  const submit = async () => {
+    setTouched(true)
+    if (!emailOk) return
+    setSend({ s: 'sending' })
+    try {
+      const res = await fetch('/api/enviar', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          plan,
+          email: email.trim(),
+          nombre: nombre.trim() || undefined,
+          fechaInicio: hasDates && fecha ? fecha : null,
+          lang,
+        }),
+      })
+      const data = (await res.json().catch(() => null)) as
+        | { ok: boolean; enviado: boolean; reason?: string; ics?: string | null }
+        | null
+      if (data?.enviado) {
+        setSend({ s: 'ok', email: email.trim(), ics: data.ics ?? null })
+      } else if (data?.reason === 'sin-proveedor') {
+        setSend({ s: 'no-provider', ics: data.ics ?? null })
+      } else {
+        setSend({ s: 'error' })
+      }
+    } catch {
+      setSend({ s: 'error' })
+    }
+  }
+
+  if (send.s === 'ok') {
+    return (
+      <div className="rounded-2xl border border-accent/25 bg-accent/[0.05] px-4 py-4 text-center">
+        <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-full bg-accent text-white">
+          <Check className="h-5 w-5" strokeWidth={3} />
+        </div>
+        <p className="font-display text-[1rem] text-ink">{T.sentOkTitle}</p>
+        <p className="mx-auto mt-1 max-w-[40ch] text-[0.8rem] text-cloud/70">{T.sentOkBody(send.email)}</p>
+        {send.ics && (
+          <button
+            type="button"
+            onClick={() => downloadIcs(send.ics!)}
+            className="mt-3 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-accent/30 bg-white px-4 py-2 text-[0.8rem] font-semibold text-accent transition hover:bg-accent/[0.06]"
+          >
+            <CalendarCheck className="h-4 w-4" /> {T.downloadIcs}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setSend({ s: 'idle' })
+            setEmail('')
+          }}
+          className="mt-2 block w-full text-[0.74rem] font-semibold text-cloud/55 underline-offset-2 hover:underline"
+        >
+          {T.sendAnother}
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-2xl border border-accent/20 bg-white px-4 py-4">
+      <p className="flex items-center gap-1.5 font-display text-[1rem] text-ink">
+        <Mail className="h-4 w-4 text-accent" /> {T.approveTitle}
+      </p>
+      <p className="mt-0.5 text-[0.78rem] leading-snug text-cloud/70">{T.approveSub}</p>
+
+      <div className="mt-3 space-y-2">
+        <label className="block">
+          <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/60">
+            {T.emailField}
+          </span>
+          <input
+            type="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setTouched(true)}
+            placeholder="tucorreo@ejemplo.com"
+            className={`w-full rounded-lg border bg-white px-3 py-2 text-[0.85rem] text-ink outline-none focus:border-accent ${
+              touched && !emailOk ? 'border-rose-300' : 'border-black/[0.12]'
+            }`}
+          />
+          {touched && !emailOk && (
+            <span className="mt-1 block text-[0.7rem] text-rose-500">{T.emailInvalid}</span>
+          )}
+        </label>
+
+        <label className="block">
+          <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/60">
+            {T.nameField}
+          </span>
+          <input
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            className="w-full rounded-lg border border-black/[0.12] bg-white px-3 py-2 text-[0.85rem] text-ink outline-none focus:border-accent"
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-accent/[0.04] px-3 py-2">
+          <input
+            type="checkbox"
+            checked={hasDates}
+            onChange={(e) => setHasDates(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#2F7D14]"
+          />
+          <span className="min-w-0">
+            <span className="block text-[0.8rem] font-semibold text-ink">{T.hasDatesLabel}</span>
+            <span className="mt-0.5 block text-[0.7rem] leading-snug text-cloud/65">{T.datesNote}</span>
+          </span>
+        </label>
+
+        {hasDates && (
+          <label className="block">
+            <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/60">
+              {T.startDateField}
+            </span>
+            <input
+              type="date"
+              value={fecha}
+              onChange={(e) => setFecha(e.target.value)}
+              className="w-full rounded-lg border border-black/[0.12] bg-white px-3 py-2 text-[0.85rem] text-ink outline-none focus:border-accent"
+            />
+          </label>
+        )}
+      </div>
+
+      {send.s === 'no-provider' && (
+        <div className="mt-3 rounded-lg border border-sun/40 bg-sun/[0.12] px-3 py-2.5">
+          <p className="text-[0.78rem] font-semibold text-[#8A6A00]">{T.noProviderTitle}</p>
+          <p className="mt-0.5 text-[0.72rem] leading-snug text-[#8A6A00]/80">{T.noProviderBody}</p>
+          {send.ics ? (
+            <button
+              type="button"
+              onClick={() => downloadIcs(send.ics!)}
+              className="mt-2 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#8A6A00] px-4 py-1.5 text-[0.78rem] font-semibold text-white transition hover:brightness-110"
+            >
+              <Download className="h-4 w-4" /> {T.downloadIcs}
+            </button>
+          ) : (
+            <p className="mt-1 text-[0.72rem] text-[#8A6A00]/70">{T.datesNote}</p>
+          )}
+        </div>
+      )}
+
+      {send.s === 'error' && (
+        <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[0.78rem] text-rose-600">
+          {T.sendErr}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={submit}
+        disabled={send.s === 'sending'}
+        className="mt-3 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent px-6 py-2.5 text-[0.85rem] font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+      >
+        {send.s === 'sending' ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" /> {T.sending}
+          </>
+        ) : (
+          <>
+            <Send className="h-4 w-4" /> {T.sendEmail}
+          </>
+        )}
+      </button>
+    </div>
   )
 }
 

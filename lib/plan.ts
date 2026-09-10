@@ -48,6 +48,8 @@ export type PlanItem = {
   web: string | null
   /** Descripción corta del acf (1 frase), o null. */
   desc: string | null
+  /** De dónde salió el ítem. Ausente = del catálogo (comportamiento por defecto). */
+  origen?: 'catalogo' | 'operador' | 'personalizado'
 }
 
 /** Comercio del directorio "Es natural ayudar a Caldas" (afectado por el sismo). */
@@ -59,6 +61,10 @@ export type PlanComercio = {
   contacto: string
   /** ¿Declara cierre / evacuación / daño estructural en su ficha? */
   cerrado?: boolean
+  /** Dirección declarada en el directorio, o "". */
+  direccion?: string
+  /** true si es operador turístico / agencia / experiencias (no alojamiento puro). */
+  operador?: boolean
 }
 
 /** Reactivación del municipio de un día del plan (motor lib/reactivacion.ts). */
@@ -107,6 +113,10 @@ export type PlanDay = {
   dormir?: PlanItem[]
   /** Comercios locales afectados por el sismo del 10-ago-2026 (directorio público). */
   comercios?: PlanComercio[]
+  /** Operadores turísticos / agencias del directorio del sismo para este municipio. */
+  operadores?: PlanComercio[]
+  /** Opciones extra para el editor (no mostradas por defecto). */
+  opciones?: { items: PlanItem[]; comer: PlanItem[]; dormir: PlanItem[]; operadores: PlanComercio[] }
   /** Reactivación del municipio del día. */
   impacto?: PlanImpactoDia
   /** Frase cálida del día (IA si hay API key; si no, resumen por reglas). */
@@ -129,4 +139,25 @@ export type PlanResponse = {
   aiNarrative: boolean
   /** Impacto del plan en la reactivación post-sismo. */
   impacto?: PlanImpacto
+}
+
+/* --------------------- Envío del itinerario aprobado por correo -------------- */
+export type EnviarRequest = {
+  /** El plan (posiblemente editado por el usuario en el cliente). */
+  plan: PlanResponse
+  email: string
+  nombre?: string
+  /** Fecha de inicio del viaje (AAAA-MM-DD). Si viene, se adjunta un .ics. */
+  fechaInicio?: string | null
+  lang?: 'es' | 'en'
+}
+
+export type EnviarResponse = {
+  ok: boolean
+  /** true si el correo se envió; false si el proveedor no está configurado. */
+  enviado: boolean
+  /** Motivo cuando `enviado` es false ('sin-proveedor' | 'error'). */
+  reason?: string
+  /** .ics en base64 para descargar si no se pudo enviar (y había fecha). */
+  ics?: string | null
 }

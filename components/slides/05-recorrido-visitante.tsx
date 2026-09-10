@@ -23,13 +23,13 @@ const PASOS = [
   },
   {
     n: '4',
-    title: 'Genera un itinerario',
-    desc: 'De 2 a 12 días, conectando municipios cercanos por subregión.',
+    title: 'Genera y ajusta el itinerario',
+    desc: 'De 2 a 12 días por subregión. Agrega, cambia o quita lugares, restaurantes, alojamientos y operadores locales.',
   },
   {
     n: '5',
-    title: 'Se lo lleva',
-    desc: 'Comparte por WhatsApp, abre rutas en Google Maps y guarda para consultar sin conexión.',
+    title: 'Lo aprueba y lo recibe',
+    desc: 'Al correo con enlaces y mapa; si pone fechas, se adjunta un calendario (.ics). También WhatsApp y modo sin conexión.',
   },
 ]
 

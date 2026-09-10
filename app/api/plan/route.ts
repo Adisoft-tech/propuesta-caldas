@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import https from 'node:https'
 import type { PlanRequest, PlanResponse, PlanDay, PlanItem, PlanComercio } from '@/lib/plan'
 import { GASTRONOMIA_POR_SLUG, FOTO_POR_SLUG } from '@/lib/gastronomia'
-import { comerciosSismoDe, tieneCanal } from '@/lib/comercios-sismo'
+import { comerciosSismoDe, operadoresSismoDe, tieneCanal, type ComercioSismo } from '@/lib/comercios-sismo'
 import {
   reactivacionDe,
   municipiosPrioritarios,
@@ -423,13 +423,27 @@ async function prestadoresForCat(
   return out
 }
 
+/* Un ComercioSismo → PlanComercio (para la respuesta). */
+function toPlanComercio(c: ComercioSismo): PlanComercio {
+  return {
+    negocio: c.negocio,
+    producto: c.producto,
+    categoria: c.categoria,
+    contacto: c.instagram || c.web || (c.tel ? `tel:${c.tel}` : ''),
+    cerrado: c.estadoDeclarado === 'cerrado',
+    direccion: c.direccion || undefined,
+    operador: c.esOperador || undefined,
+  }
+}
+
 /* Comercios locales del directorio "Es natural ayudar a Caldas" para un
- * municipio (dato estático de esnaturalayudaracaldas.com, solo lectura). */
-function comerciosDe(slug: string, max: number): PlanComercio[] {
+ * municipio (dato estático de esnaturalayudaracaldas.com, solo lectura).
+ * `sinOperadores` los excluye (se muestran aparte). */
+function comerciosDe(slug: string, max: number, sinOperadores = false): PlanComercio[] {
   // Prioriza los que conservan canal de venta (accionables) y varía el sector.
-  const list = [...comerciosSismoDe(slug)].sort(
-    (a, b) => (tieneCanal(b) ? 1 : 0) - (tieneCanal(a) ? 1 : 0),
-  )
+  const list = [...comerciosSismoDe(slug)]
+    .filter((c) => !sinOperadores || !c.esOperador)
+    .sort((a, b) => (tieneCanal(b) ? 1 : 0) - (tieneCanal(a) ? 1 : 0))
   const out: PlanComercio[] = []
   const cats = new Set<string>()
   for (const pass of [true, false]) {
@@ -438,16 +452,48 @@ function comerciosDe(slug: string, max: number): PlanComercio[] {
       if (out.some((o) => o.negocio === c.negocio)) continue
       if (pass && cats.has(c.categoria)) continue
       cats.add(c.categoria)
-      out.push({
-        negocio: c.negocio,
-        producto: c.producto,
-        categoria: c.categoria,
-        contacto: c.instagram || c.web || (c.tel ? `tel:${c.tel}` : ''),
-        cerrado: c.estadoDeclarado === 'cerrado',
-      })
+      out.push(toPlanComercio(c))
     }
   }
   return out
+}
+
+/* Operadores turísticos / agencias / experiencias afectados del municipio. */
+function operadoresDe(slug: string): PlanComercio[] {
+  return operadoresSismoDe(slug)
+    .sort((a, b) => (tieneCanal(b) ? 1 : 0) - (tieneCanal(a) ? 1 : 0))
+    .map(toPlanComercio)
+}
+
+/* Opciones extra del catálogo para el editor del itinerario (offline).
+ * Trae más fichas de cada tipo, EXCLUYENDO las que ya se muestran ese día. */
+async function opcionesForMuni(
+  zonaId: number,
+  slug: string,
+  municipio: string,
+  yaMostrados: Set<string>,
+  operadoresMostrados: Set<string>,
+): Promise<{ items: PlanItem[]; comer: PlanItem[]; dormir: PlanItem[]; operadores: PlanComercio[] }> {
+  const [exp, gas, alo] = await Promise.all([
+    wpGet(`/experiencia?zonas=${zonaId}&per_page=20&_embed`).catch(() => [] as WpItem[]),
+    wpGet(`/prestadores?zonas=${zonaId}&categorias_servicios=${CAT_GASTRONOMIA}&per_page=15&_embed`).catch(() => [] as WpItem[]),
+    wpGet(`/prestadores?zonas=${zonaId}&categorias_servicios=${CAT_ALOJAMIENTO}&per_page=15&_embed`).catch(() => [] as WpItem[]),
+  ])
+  const pick = (list: WpItem[], tax: string, cat: number | null, n: number) => {
+    const out: PlanItem[] = []
+    for (const p of list) {
+      if (out.length >= n) break
+      if (yaMostrados.has(p.link)) continue
+      out.push(toPlanItem(p, tax, new Set(cat ? [cat] : []), municipio, cat))
+    }
+    return out
+  }
+  return {
+    items: pick(exp, 'tipo_de_experiencia', null, 8),
+    comer: pick(gas, 'categorias_servicios', CAT_GASTRONOMIA, 6),
+    dormir: pick(alo, 'categorias_servicios', CAT_ALOJAMIENTO, 6),
+    operadores: operadoresDe(slug).filter((o) => !operadoresMostrados.has(o.negocio)),
+  }
 }
 
 /* ------------------------------------------------------------------- POST */
@@ -537,7 +583,10 @@ export async function POST(req: Request) {
         ? { plato: g.plato, nota: g.nota, foto: FOTO_POR_SLUG[slug] ?? null }
         : null
       // El directorio del sismo solo la primera vez que aparece el municipio.
-      const comercios = seenMunis.has(slug) ? [] : comerciosDe(slug, 3)
+      const primeraVez = !seenMunis.has(slug)
+      const comercios = primeraVez ? comerciosDe(slug, 3, true) : []
+      const operadoresTodos = primeraVez ? operadoresDe(slug) : []
+      const operadores = operadoresTodos.slice(0, 3)
       seenMunis.add(slug)
       const subregion = REGION_LABEL[REGION_ID[slug] ?? -1]
       // Reactivación del municipio (motor lib/reactivacion.ts).
@@ -548,7 +597,14 @@ export async function POST(req: Request) {
         nivel: NIVEL_LABEL[rx.nivel],
         prioridad: rx.prioridad,
       }
-      days.push({ n: d + 1, municipio: muniLabel, subregion, items, plato, comer, dormir, comercios, impacto })
+      // Opciones extra para el editor del itinerario (offline).
+      const yaMostrados = new Set<string>([...items, ...comer, ...dormir].map((x) => x.link))
+      const operadoresMostrados = new Set<string>(operadores.map((o) => o.negocio))
+      const opciones = await opcionesForMuni(zonaId, slug, muniLabel, yaMostrados, operadoresMostrados)
+      days.push({
+        n: d + 1, municipio: muniLabel, subregion, items, plato, comer, dormir,
+        comercios, operadores, opciones, impacto,
+      })
     }
 
     if (!note && days.every((dd) => dd.items.length === 0)) {
