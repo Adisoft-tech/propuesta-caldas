@@ -327,7 +327,7 @@ async function itemsForMuni(
   wantTipos: Set<number>,
   seen: Set<string>,
   municipio: string,
-  opts: { maxItems: number; esfuerzo: string | null } = { maxItems: 3, esfuerzo: null },
+  opts: { maxItems: number; esfuerzo: string | null; silver?: boolean } = { maxItems: 3, esfuerzo: null },
 ): Promise<PlanItem[]> {
   const [experiencias, agencias] = await Promise.all([
     wpGet(`/experiencia?zonas=${zonaId}&per_page=30&_embed`).catch(() => []),
@@ -347,6 +347,12 @@ async function itemsForMuni(
         effort += tipos.some((id) => GENTLE_TIPOS.has(id)) ? 2 : 0
       } else if (opts.esfuerzo === 'exigente') {
         effort += tipos.some((id) => HARD_TIPOS.has(id)) ? 3 : 0
+      }
+      // Turismo silver (adultos mayores): además del esfuerzo elegido, prioriza
+      // siempre lo accesible/pausado y penaliza deportes extremos y trekking.
+      if (opts.silver) {
+        effort += tipos.some((id) => HARD_TIPOS.has(id)) ? -4 : 0
+        effort += tipos.some((id) => GENTLE_TIPOS.has(id)) ? 3 : 0
       }
       return { e, score: match * 2 + (imageOf(e) ? 1 : 0) + effort }
     })
@@ -511,6 +517,9 @@ export async function POST(req: Request) {
 
   const lang: 'es' | 'en' = body.lang === 'en' ? 'en' : 'es'
   const compania = typeof body.compania === 'string' ? body.compania : null
+  // Turismo silver: adultos mayores. Además de "compañía", ajusta esfuerzo,
+  // alojamiento y narrativa para proponer lugares/actividades acordes a ellos.
+  const silver = compania === 'silver'
 
   // --- Preferencias adicionales del perfil (preguntas 4–8 del demo) ---
   const str = (v: unknown) => (typeof v === 'string' && v ? v : null)
@@ -524,12 +533,16 @@ export async function POST(req: Request) {
   const maxItems = ritmo === 'tranquilo' ? 2 : ritmo === 'intenso' ? 4 : 3
 
   // Alojamiento → sesga qué ficha de Alojamiento se muestra (por palabras del título).
+  // Turismo silver sin preferencia explícita ("me es indiferente"): prioriza
+  // hotel en el pueblo (más cómodo y accesible que finca/glamping/camping).
   const alojBias =
     alojamiento === 'pueblo'
       ? /hotel|hostal|hospedaje|boutique|posada|casa/i
       : alojamiento === 'finca'
         ? /finca|glamping|glamp|campestre|caba|eco|hacienda|domo|carpa|tent|lodge|granja/i
-        : null
+        : silver
+          ? /hotel|hostal|hospedaje|boutique|posada|casa/i
+          : null
 
   // Sabores → sesga qué ficha de Gastronomía se muestra.
   const saboresBias =
@@ -567,7 +580,7 @@ export async function POST(req: Request) {
       const slug = perDay[d]!
       const muniLabel = ZONA_LABEL[slug] ?? slug
       const zonaId = ZONA_ID[slug]!
-      const items = await itemsForMuni(zonaId, wantTipos, seen, muniLabel, { maxItems, esfuerzo })
+      const items = await itemsForMuni(zonaId, wantTipos, seen, muniLabel, { maxItems, esfuerzo, silver })
       // Con operador turístico: suma una agencia local del municipio al plan del día.
       if (transporte === 'operador') {
         const ag = await prestadoresForCat(zonaId, CAT_AGENCIAS, seen, muniLabel, 1)
@@ -630,6 +643,14 @@ export async function POST(req: Request) {
           : null
     if (moveNote) note = note ? `${note} ${moveNote}` : moveNote
 
+    // Nota para turismo silver: qué se ajustó pensando en adultos mayores.
+    if (silver) {
+      const silverNote = lang === 'en'
+        ? 'Route adjusted for silver tourism: gentler activities, less walking and comfortable lodging in town.'
+        : 'Ruta ajustada para turismo silver: actividades más pausadas, menos caminata y alojamiento cómodo en el pueblo.'
+      note = note ? `${note} ${silverNote}` : silverNote
+    }
+
     // --- Impacto del plan en la reactivación post-sismo ---
     const uniqueSlugs = [...new Set(perDay)]
     const rxBySlug = new Map(uniqueSlugs.map((s) => [s, reactivacionDe(s)]))
@@ -667,7 +688,7 @@ export async function POST(req: Request) {
 
     // Narrativa: IA si hay ANTHROPIC_API_KEY; si no o si falla, fallback por reglas.
     const { intro, aiNarrative } = await narrate(days, intereses, compania, lang, {
-      ritmo, esfuerzo, alojamiento, sabores, transporte,
+      ritmo, esfuerzo, alojamiento, sabores, transporte, silver,
     })
 
     // Enlaces para compartir.
@@ -714,6 +735,7 @@ async function narrate(
     alojamiento: string | null
     sabores: string | null
     transporte: string | null
+    silver?: boolean
   } = { ritmo: null, esfuerzo: null, alojamiento: null, sabores: null, transporte: null },
 ): Promise<{ intro: string | null; aiNarrative: boolean }> {
   // Fallback por reglas (siempre disponible).
@@ -729,9 +751,13 @@ async function narrate(
           : `Día libre para explorar ${d.municipio}.`
     }
     const munis = [...new Set(days.map((d) => d.municipio))]
-    const intro = lang === 'en'
-      ? `A ${days.length}-day route through ${munis.join(', ')} with real Caldas es Natural listings.`
-      : `Una ruta de ${days.length} días por ${munis.join(', ')} con fichas reales de Caldas es Natural.`
+    const intro = prefs.silver
+      ? lang === 'en'
+        ? `A ${days.length}-day route through ${munis.join(', ')} for silver tourism: comfortable pace, accessible stops, real Caldas es Natural listings.`
+        : `Una ruta de ${days.length} días por ${munis.join(', ')} pensada para turismo silver: ritmo cómodo, paradas accesibles y fichas reales de Caldas es Natural.`
+      : lang === 'en'
+        ? `A ${days.length}-day route through ${munis.join(', ')} with real Caldas es Natural listings.`
+        : `Una ruta de ${days.length} días por ${munis.join(', ')} con fichas reales de Caldas es Natural.`
     return { intro, aiNarrative: false }
   }
 
@@ -751,6 +777,10 @@ async function narrate(
       `You write warm, concise travel copy for a Caldas (Colombia) tourism demo. ` +
       `Write ONLY in ${langName}. Use EXCLUSIVELY the real listings given by the user; ` +
       `do NOT invent places, prices, hours or facts. If a day has no items, say it is a free/open day. ` +
+      (prefs.silver
+        ? `The traveler is a silver-tourism segment (older adults): keep the tone reassuring, ` +
+          `note comfort/accessibility/pace where relevant, and never suggest extreme effort. `
+        : '') +
       `Return STRICT JSON ONLY (no markdown), shape: ` +
       `{"intro": string (<=2 sentences), "days": [{"day": number, "line": string (1 sentence)}]}.`
     const prefLine = [
@@ -759,6 +789,7 @@ async function narrate(
       prefs.alojamiento && `lodging: ${prefs.alojamiento}`,
       prefs.sabores && `food focus: ${prefs.sabores}`,
       prefs.transporte && `transport: ${prefs.transporte}`,
+      prefs.silver && 'traveler segment: silver tourism (older adults) — comfort, accessibility, gentle pace',
     ].filter(Boolean).join(', ')
     const user =
       `Traveler interests: ${intereses.join(', ') || 'general'}. Company: ${compania || 'unspecified'}.\n` +

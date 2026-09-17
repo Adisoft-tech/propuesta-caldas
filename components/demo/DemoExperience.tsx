@@ -17,7 +17,7 @@ import {
   ChefHat, BedDouble, HeartHandshake, Store, Globe, Phone, MessageCircle,
   Gauge, Clock, Star, Briefcase, TrendingUp, Database,
   Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
-  Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2,
+  Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2, Accessibility,
   type LucideIcon,
 } from 'lucide-react'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
@@ -311,6 +311,7 @@ const COMPANIA: Opcion[] = [
   { id: 'pareja', label: { es: 'En pareja', en: 'As a couple' }, icon: Heart },
   { id: 'familia', label: { es: 'En familia', en: 'With family' }, icon: Baby },
   { id: 'amigos', label: { es: 'Con amigos', en: 'With friends' }, icon: Users },
+  { id: 'silver', label: { es: 'Adultos mayores (turismo silver)', en: 'Older adults (silver tourism)' }, icon: Accessibility },
 ]
 
 const RITMO: Opcion[] = [
