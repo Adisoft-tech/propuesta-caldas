@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 import https from 'node:https'
-import type { PlanRequest, PlanResponse, PlanDay, PlanItem, PlanComercio } from '@/lib/plan'
+import type { PlanRequest, PlanResponse, PlanDay, PlanItem, PlanComercio, PlanAlerta } from '@/lib/plan'
 import { GASTRONOMIA_POR_SLUG, FOTO_POR_SLUG } from '@/lib/gastronomia'
+import { estadoPublico } from '@/lib/sellos'
+import { lecturaVolcan, NIVEL_VOLCAN_INFO } from '@/lib/seguridad'
 import { comerciosSismoDe, operadoresSismoDe, tieneCanal, type ComercioSismo } from '@/lib/comercios-sismo'
 import {
   reactivacionDe,
@@ -305,6 +307,26 @@ function toPlanItem(
         ? `https://www.google.com/maps/search/?api=1&query=${enrich.lat}%2C${enrich.lng}`
         : mapsUrlFor(title, municipio),
     ...enrich,
+    sello: estadoPublico(title, enrich.desc),
+  }
+}
+
+/* Aviso del volcán Nevado del Ruiz (boletín semanal del SGC) para un día cuyas
+ * actividades mencionan el nevado o el parque. Se consulta una sola vez por
+ * solicitud y solo si hace falta. */
+const TOCA_VOLCAN = /nevado del ruiz|los nevados|volc[aá]n/i
+async function alertaVolcan(): Promise<PlanAlerta> {
+  const v = await lecturaVolcan()
+  const info = NIVEL_VOLCAN_INFO[v.nivel]
+  return {
+    tipo: 'volcan',
+    nivel: v.nivel,
+    titulo: `Volcán Nevado del Ruiz · alerta ${info.etiqueta}`,
+    texto: `${info.significado} Consulta el boletín semanal del SGC antes de ir.`,
+    fuente: v.fuente,
+    url: v.urlBoletin,
+    fecha: v.fechaBoletin,
+    enVivo: v.enVivo,
   }
 }
 
@@ -614,9 +636,11 @@ export async function POST(req: Request) {
       const yaMostrados = new Set<string>([...items, ...comer, ...dormir].map((x) => x.link))
       const operadoresMostrados = new Set<string>(operadores.map((o) => o.negocio))
       const opciones = await opcionesForMuni(zonaId, slug, muniLabel, yaMostrados, operadoresMostrados)
+      const tocaVolcan = items.some((i) => TOCA_VOLCAN.test(`${i.title} ${i.lugar} ${i.desc ?? ''}`))
+      const alertas = tocaVolcan ? [await alertaVolcan()] : undefined
       days.push({
         n: d + 1, municipio: muniLabel, subregion, items, plato, comer, dormir,
-        comercios, operadores, opciones, impacto,
+        comercios, operadores, opciones, impacto, alertas,
       })
     }
 

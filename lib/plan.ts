@@ -50,6 +50,20 @@ export type PlanItem = {
   desc: string | null
   /** De dónde salió el ítem. Ausente = del catálogo (comportamiento por defecto). */
   origen?: 'catalogo' | 'operador' | 'personalizado'
+  /** Estado del sello de confianza (lib/sellos.ts). Hoy ninguno está verificado. */
+  sello?: { nivel: 0 | 1 | 2 | 3; etiqueta: string; detalle: string }
+}
+
+/** Aviso de seguridad con fuente citada (p. ej. volcán Nevado del Ruiz, SGC). */
+export type PlanAlerta = {
+  tipo: 'volcan'
+  nivel: 'verde' | 'amarilla' | 'naranja' | 'roja'
+  titulo: string
+  texto: string
+  fuente: string
+  url: string
+  fecha: string
+  enVivo: boolean
 }
 
 /** Comercio del directorio "Es natural ayudar a Caldas" (afectado por el sismo). */
@@ -119,6 +133,8 @@ export type PlanDay = {
   opciones?: { items: PlanItem[]; comer: PlanItem[]; dormir: PlanItem[]; operadores: PlanComercio[] }
   /** Reactivación del municipio del día. */
   impacto?: PlanImpactoDia
+  /** Avisos de seguridad que aplican a las actividades del día. */
+  alertas?: PlanAlerta[]
   /** Frase cálida del día (IA si hay API key; si no, resumen por reglas). */
   narrative?: string | null
 }

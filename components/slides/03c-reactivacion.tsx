@@ -9,7 +9,7 @@ import { fadeUp, popIn, stagger } from '@/lib/motion'
 type Fuente = { icon: LucideIcon; nombre: string; entidad: string; dato: string }
 
 const FUENTES: Fuente[] = [
-  { icon: Store, nombre: 'Directorio de comercios afectados', entidad: 'Es natural ayudar a Caldas', dato: '71 comercios en 15 municipios' },
+  { icon: Store, nombre: 'Directorio de comercios afectados', entidad: 'Es natural ayudar a Caldas', dato: '99 comercios en 17 municipios' },
   { icon: Building2, nombre: 'Censo Único Empresarial', entidad: 'Confecámaras · Cámara de Comercio de Manizales por Caldas', dato: '48,4 % de las empresas afectadas, fuera de servicio' },
   { icon: Hotel, nombre: 'Balance hotelero', entidad: 'COTELCO Caldas', dato: 'Manizales: 4.500 de 7.100 camas habilitadas' },
   { icon: Newspaper, nombre: 'Monitoreo de prensa regional', entidad: 'La Patria · BC Noticias · Eje21', dato: 'Fundadores 80 % · Cable Plaza 50 % · Parque Caldas cerrado' },

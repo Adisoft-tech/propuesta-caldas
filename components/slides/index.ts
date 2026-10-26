@@ -5,6 +5,7 @@ import Oportunidad from './02-oportunidad'
 import Propuesta from './03-propuesta'
 import Gastronomia from './03b-gastronomia'
 import Reactivacion from './03c-reactivacion'
+import Confianza from './03d-confianza'
 import Diagnostico from './04-diagnostico'
 import RecorridoVisitante from './05-recorrido-visitante'
 import RecorridoFuncionario from './06-recorrido-funcionario'
@@ -26,6 +27,7 @@ export const slides: SlideDef[] = [
   { id: 'propuesta', label: 'Qué proponemos', Component: Propuesta },
   { id: 'gastronomia', label: 'La capa se amplía', Component: Gastronomia },
   { id: 'reactivacion', label: 'Índice de reactivación', Component: Reactivacion },
+  { id: 'confianza', label: 'Sellos de confianza', Component: Confianza },
   { id: 'diagnostico', label: 'Diagnóstico', Component: Diagnostico },
   { id: 'recorrido-visitante', label: 'Recorrido del visitante', Component: RecorridoVisitante },
   { id: 'recorrido-funcionario', label: 'Recorrido del funcionario', Component: RecorridoFuncionario },

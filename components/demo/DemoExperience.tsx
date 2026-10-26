@@ -17,7 +17,7 @@ import {
   ChefHat, BedDouble, HeartHandshake, Store, Globe, Phone, MessageCircle,
   Gauge, Clock, Star, Briefcase, TrendingUp, Database,
   Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
-  Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2, Accessibility,
+  Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2, Accessibility, ShieldCheck, ShieldQuestion, ShieldAlert, Flame,
   type LucideIcon,
 } from 'lucide-react'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
@@ -122,6 +122,13 @@ const t = {
     verTablero: 'Ver el tablero de reactivación',
     dayAfectados: (n: number) => `${n} ${n === 1 ? 'comercio afectado' : 'comercios afectados'}`,
     comercioCerrado: 'Cerrado / evacuado',
+    /* --- Sellos y seguridad --- */
+    selloVerificarTitle: 'Sello de confianza: aún no verificado',
+    sellosLink: 'Sellos de confianza y seguridad del destino',
+    sellosHint: 'Ver cómo se verifica un prestador',
+    alertaFuente: 'Fuente',
+    alertaEnVivo: 'boletín vigente',
+    alertaRespaldo: 'última lectura verificada',
     /* --- Editar itinerario --- */
     editItinerary: 'Editar itinerario',
     editDone: 'Listo',
@@ -249,6 +256,13 @@ const t = {
     verTablero: 'Open the recovery dashboard',
     dayAfectados: (n: number) => `${n} affected ${n === 1 ? 'business' : 'businesses'}`,
     comercioCerrado: 'Closed / evacuated',
+    /* --- Seals and safety --- */
+    selloVerificarTitle: 'Trust seal: not verified yet',
+    sellosLink: 'Trust seals and destination safety',
+    sellosHint: 'See how a provider gets verified',
+    alertaFuente: 'Source',
+    alertaEnVivo: 'current bulletin',
+    alertaRespaldo: 'last verified reading',
     /* --- Edit itinerary --- */
     editItinerary: 'Edit itinerary',
     editDone: 'Done',
@@ -1530,6 +1544,18 @@ function Result({
               </button>
             </div>
 
+            <a
+              href="/confianza"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-2 rounded-xl border border-accent/20 bg-accent/[0.04] px-3 py-2 text-[0.76rem] font-semibold text-accent transition hover:bg-accent/[0.08]"
+            >
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4" /> {T.sellosLink}
+              </span>
+              <span className="text-[0.7rem] font-medium text-cloud/60">{T.sellosHint} →</span>
+            </a>
+
             {/* Fila horizontal de columnas por día */}
             <div className="relative">
               <div
@@ -1688,6 +1714,29 @@ function DayColumn({
           )}
         </div>
       </header>
+
+      {/* Avisos de seguridad con fuente (p. ej. volcán Nevado del Ruiz, SGC) */}
+      {day.alertas && day.alertas.length > 0 && (
+        <div className="shrink-0 space-y-1.5 border-b border-black/[0.06] bg-[#E8871E]/[0.10] px-3.5 py-2">
+          {day.alertas.map((a) => (
+            <div key={a.titulo} className="flex items-start gap-2">
+              <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A5510]" aria-hidden />
+              <p className="text-[0.7rem] leading-snug text-[#6B3A08]">
+                <span className="font-bold">{a.titulo}.</span> {a.texto}{' '}
+                <a
+                  href={a.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold underline underline-offset-2"
+                >
+                  {T.alertaFuente}: SGC · {a.fecha}
+                </a>{' '}
+                <span className="opacity-70">({a.enVivo ? T.alertaEnVivo : T.alertaRespaldo})</span>
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Cuerpo con scroll propio: la fila de columnas queda siempre alineada */}
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -2173,6 +2222,26 @@ function ItemRows({
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#6C3A8E]/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-[#6C3A8E]">
                       <Briefcase className="h-2.5 w-2.5" /> {T.operadorBadge}
                     </span>
+                  )}
+                  {item.sello && (
+                    <a
+                      href="/confianza#estado"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`${item.sello.detalle} ${T.sellosHint}.`}
+                      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.62rem] font-semibold transition hover:brightness-95 ${
+                        item.sello.nivel === 0
+                          ? 'bg-black/[0.05] text-cloud/60'
+                          : 'bg-sun/20 text-[#8A6A00]'
+                      }`}
+                    >
+                      {item.sello.nivel === 0 ? (
+                        <ShieldQuestion className="h-2.5 w-2.5" />
+                      ) : (
+                        <ShieldAlert className="h-2.5 w-2.5" />
+                      )}
+                      {item.sello.etiqueta}
+                    </a>
                   )}
                   {item.dificultad && (
                     <MetaChip icon={Gauge} title={T.difficultyLabel}>{item.dificultad}</MetaChip>
