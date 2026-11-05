@@ -1,6 +1,8 @@
 /* Tipos compartidos entre el API route (app/api/plan/route.ts) y el cliente
    (components/demo/DemoExperience.tsx). Contrato único, sin duplicar. */
 
+import type { SilverPrefs, ItemSilver, AccesibilidadFicha } from './silver'
+
 export type PlanRequest = {
   intereses: string[]
   dias: number | null
@@ -18,6 +20,12 @@ export type PlanRequest = {
   transporte?: string | null
   /** Idioma para la narrativa y las notas ('es' | 'en'). Opcional. */
   lang?: 'es' | 'en'
+  /** Preferencias de turismo silver (solo si compania === 'silver'). */
+  silver?: SilverPrefs | null
+  /** Ruta temática armada por Adisoft (lib/rutas.ts): fija municipios y fichas de cada día. */
+  ruta?: string | null
+  /** Regenerar un solo día: el motor devuelve `days` con un único día para ese municipio. */
+  regen?: { slug: string; n: number; excluir: string[] } | null
 }
 
 export type PlanItem = {
@@ -52,6 +60,12 @@ export type PlanItem = {
   origen?: 'catalogo' | 'operador' | 'personalizado'
   /** Estado del sello de confianza (lib/sellos.ts). Hoy ninguno está verificado. */
   sello?: { nivel: 0 | 1 | 2 | 3; etiqueta: string; detalle: string }
+  /** Módulo Accesibilidad: solo "declarado" si el propio prestador lo escribió en su ficha. */
+  accesibilidad?: AccesibilidadFicha
+  /** Marcas silver estimadas (solo experiencias): ritmo, poca caminata, duración corta. */
+  silver?: ItemSilver
+  /** true si la ficha viene de una ruta temática de Adisoft. */
+  deRuta?: boolean
 }
 
 /** Aviso de seguridad con fuente citada (p. ej. volcán Nevado del Ruiz, SGC). */
@@ -113,9 +127,22 @@ export type PlanPlato = {
   foto?: string | null
 }
 
+/** Logística del día con fuente citada (lib/territorio.ts). */
+export type PlanLogistica = {
+  /** Traslado por carretera desde el municipio del día anterior (estimado, sin tráfico), o null. */
+  traslado: { desde: string; min: number; km: number } | null
+  /** Altitud de referencia del municipio (Wikidata), o null. */
+  altitud: { m: number; q: string } | null
+  /** Mayor distancia en línea recta entre las actividades del día que tienen coordenadas, o null. */
+  cercaniaKm: number | null
+}
+
 export type PlanDay = {
   n: number
+  /** slug del municipio (igual al del catálogo y al de MUNICIPIOS del demo). */
+  slug?: string
   municipio: string
+  logistica?: PlanLogistica
   /** Nombre de la subregión del municipio del día (Centro Sur, Norte, …). */
   subregion?: string
   items: PlanItem[]
@@ -155,6 +182,10 @@ export type PlanResponse = {
   aiNarrative: boolean
   /** Impacto del plan en la reactivación post-sismo. */
   impacto?: PlanImpacto
+  /** Ruta temática usada (id de lib/rutas.ts), si la hubo. */
+  ruta?: string | null
+  /** Avisos del motor sobre las preferencias silver (qué no se pudo cumplir). */
+  avisosSilver?: ('movilidad-relajada' | 'traslado-largo')[]
 }
 
 /* --------------------- Envío del itinerario aprobado por correo -------------- */
@@ -176,4 +207,25 @@ export type EnviarResponse = {
   reason?: string
   /** .ics en base64 para descargar si no se pudo enviar (y había fecha). */
   ics?: string | null
+}
+
+/* ---------------------------------------------------------------- compartir */
+/** Texto plano para compartir por WhatsApp (bilingüe). Se usa en el motor y en el
+ *  cliente: así el texto refleja también las ediciones del usuario. */
+export function buildShareText(days: PlanDay[], intro: string | null | undefined, lang: 'es' | 'en'): string {
+  const L = lang === 'en'
+  const head = L ? `My Caldas itinerary (${days.length} days)` : `Mi itinerario por Caldas (${days.length} días)`
+  const lines: string[] = [head]
+  if (intro) lines.push(intro)
+  lines.push('')
+  days.forEach((d, i) => {
+    lines.push(`${L ? 'Day' : 'Día'} ${i + 1} · ${d.municipio}`)
+    if (d.items.length === 0) lines.push(`  - ${L ? '(free day)' : '(día libre)'}`)
+    for (const it of d.items) lines.push(`  - ${it.title} (${it.tipo}) · ${it.lugar}`)
+    if (d.plato) lines.push(`  ${L ? 'Eat' : 'Comer'}: ${d.plato.plato}`)
+    for (const it of d.comer ?? []) lines.push(`  - ${it.title} (${it.tipo}) · ${it.lugar}`)
+    lines.push('')
+  })
+  lines.push(L ? 'Built with Caldas es Natural · esnatural.caldas.gov.co' : 'Armado con Caldas es Natural · esnatural.caldas.gov.co')
+  return lines.join('\n')
 }

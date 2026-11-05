@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server'
 import https from 'node:https'
 import type { PlanRequest, PlanResponse, PlanDay, PlanItem, PlanComercio, PlanAlerta } from '@/lib/plan'
+import { buildShareText } from '@/lib/plan'
+import {
+  MAX_TRASLADO_CORTO_MIN, TIPOS_EXIGENTES, TIPOS_SUAVES, estadoAccesibilidad, haversineKm,
+  marcasSilver, sanitizeSilver, type SilverPrefs,
+} from '@/lib/silver'
+import { TERRITORIO_POR_SLUG, traslado } from '@/lib/territorio'
+import { RUTA_POR_ID, idsDeRuta, type Ruta } from '@/lib/rutas'
 import { GASTRONOMIA_POR_SLUG, FOTO_POR_SLUG } from '@/lib/gastronomia'
 import { estadoPublico } from '@/lib/sellos'
 import { lecturaVolcan, NIVEL_VOLCAN_INFO } from '@/lib/seguridad'
@@ -94,6 +101,7 @@ type WpItem = {
   categorias_servicios?: number[]
   /** Advanced Custom Fields de la ficha (experiencia o prestador). Tipado laxo a propósito. */
   acf?: Record<string, any>
+  content?: { rendered?: string }
   _embedded?: {
     'wp:featuredmedia'?: Array<{ source_url?: string }>
     'wp:term'?: WpTerm[][]
@@ -287,16 +295,25 @@ function enrichFromAcf(acf: Record<string, any>, kind: PlanItem['kind'], municip
   return out
 }
 
+/** Texto plano del cuerpo de la ficha (para buscar lo que el prestador declaró). */
+function plainText(item: WpItem): string {
+  return decode((item.content?.rendered ?? '').replace(/<[^>]+>/g, ' ')).slice(0, 6000)
+}
+
 function toPlanItem(
   item: WpItem,
   taxonomy: string,
   want: Set<number>,
   municipio: string,
   catId: number | null = null,
+  deRuta = false,
 ): PlanItem {
   const title = decode(item.title.rendered)
   const kind = deriveKind(item, taxonomy, catId)
   const enrich = enrichFromAcf(item.acf ?? {}, kind, municipio)
+  // RNT que el propio prestador/guía publicó en su ficha (campo `rnt_publico`): sigue siendo "declarado".
+  const rntFicha = acfStr(item.acf?.rnt_publico)
+  const cuerpo = plainText(item)
   return {
     title,
     tipo: tipoLabel(item, taxonomy, want),
@@ -307,7 +324,10 @@ function toPlanItem(
         ? `https://www.google.com/maps/search/?api=1&query=${enrich.lat}%2C${enrich.lng}`
         : mapsUrlFor(title, municipio),
     ...enrich,
-    sello: estadoPublico(title, enrich.desc),
+    sello: estadoPublico(title, enrich.desc, rntFicha ? `RNT ${rntFicha}` : null),
+    accesibilidad: estadoAccesibilidad(title, enrich.desc, cuerpo),
+    ...(kind === 'experiencia' ? { silver: marcasSilver(item.tipo_de_experiencia ?? [], enrich.dificultad, enrich.duracion) } : {}),
+    ...(deRuta ? { deRuta: true } : {}),
   }
 }
 
@@ -336,53 +356,102 @@ async function alertaVolcan(): Promise<PlanAlerta> {
  *    operador turístico, que sí es un plan ("hacer un tour").
  *  - Puntúa cada experiencia por coincidencias con los intereses; la imagen
  *    desempata. Evita repetir el mismo `tipo` dentro del día.
- *  - `seen` evita repetir ítems entre días. */
+ *  - `seen` evita repetir ítems entre días.
+ *  - Turismo silver: según la movilidad elegida, descarta o penaliza lo exigente
+ *    (por tipo de experiencia y dificultad de la ficha, no por suposiciones) y
+ *    puede priorizar fichas que declaren accesibilidad. */
 /* Tipos de experiencia de alto esfuerzo físico (deportes extremos, canyoning,
  * body rafting, bicimontañismo, hiking, trekking, turismo en dos ruedas). */
-const HARD_TIPOS = new Set([76, 78, 77, 79, 81, 80, 84])
+const HARD_TIPOS = TIPOS_EXIGENTES
 /* Tipos suaves / de bajo esfuerzo (pueblear, centro histórico, pueblos
  * patrimonio, cultura, gastronomía, termalismo, bienestar). */
-const GENTLE_TIPOS = new Set([69, 90, 93, 97, 94, 99, 70, 91, 92, 103, 67, 105, 98])
+const GENTLE_TIPOS = TIPOS_SUAVES
+
+type ItemsOpts = {
+  maxItems: number
+  esfuerzo: string | null
+  silver?: SilverPrefs | null
+  /** Fichas (ya pedidas al catálogo) de una ruta temática para este día: van primero, en orden. */
+  rutaItems?: WpItem[]
+  /** Si se tuvo que relajar el filtro de movilidad porque no quedaba nada. */
+  onRelaxed?: () => void
+}
 
 async function itemsForMuni(
   zonaId: number,
   wantTipos: Set<number>,
   seen: Set<string>,
   municipio: string,
-  opts: { maxItems: number; esfuerzo: string | null; silver?: boolean } = { maxItems: 3, esfuerzo: null },
+  opts: ItemsOpts = { maxItems: 3, esfuerzo: null },
 ): Promise<PlanItem[]> {
   const [experiencias, agencias] = await Promise.all([
     wpGet(`/experiencia?zonas=${zonaId}&per_page=30&_embed`).catch(() => []),
     // Relleno permitido: solo agencias / operadores turísticos (categoría 20).
     wpGet(`/prestadores?zonas=${zonaId}&categorias_servicios=20&per_page=12&_embed`).catch(() => []),
   ])
+  const sv = opts.silver ?? null
 
-  const scored = experiencias
-    .filter((e) => !seen.has(e.link))
-    .map((e) => {
-      const tipos = e.tipo_de_experiencia ?? []
-      const match = tipos.reduce((acc, id) => acc + (wantTipos.has(id) ? 1 : 0), 0)
-      // Esfuerzo físico: 'suave' penaliza lo exigente y premia lo suave; 'exigente' al revés.
-      let effort = 0
-      if (opts.esfuerzo === 'suave') {
-        effort += tipos.some((id) => HARD_TIPOS.has(id)) ? -3 : 0
-        effort += tipos.some((id) => GENTLE_TIPOS.has(id)) ? 2 : 0
-      } else if (opts.esfuerzo === 'exigente') {
-        effort += tipos.some((id) => HARD_TIPOS.has(id)) ? 3 : 0
-      }
-      // Turismo silver (adultos mayores): además del esfuerzo elegido, prioriza
-      // siempre lo accesible/pausado y penaliza deportes extremos y trekking.
-      if (opts.silver) {
-        effort += tipos.some((id) => HARD_TIPOS.has(id)) ? -4 : 0
-        effort += tipos.some((id) => GENTLE_TIPOS.has(id)) ? 3 : 0
-      }
-      return { e, score: match * 2 + (imageOf(e) ? 1 : 0) + effort }
-    })
-    .sort((a, b) => b.score - a.score)
+  const aptaMovilidad = (e: WpItem, nivel: 'estricta' | 'normal') => {
+    if (!sv || sv.movilidad === 'libre') return true
+    const tipos = e.tipo_de_experiencia ?? []
+    const dif = acfStr(e.acf?.dificultad)?.toLowerCase() ?? ''
+    if (tipos.some((id) => HARD_TIPOS.has(id)) || dif.startsWith('d')) return false
+    if (sv.movilidad === 'apoyo' && nivel === 'estricta' && !dif.startsWith('f')) return false
+    return true
+  }
+
+  const score = (e: WpItem) => {
+    const tipos = e.tipo_de_experiencia ?? []
+    const match = tipos.reduce((acc, id) => acc + (wantTipos.has(id) ? 1 : 0), 0)
+    // Esfuerzo físico: 'suave' penaliza lo exigente y premia lo suave; 'exigente' al revés.
+    let effort = 0
+    if (opts.esfuerzo === 'suave') {
+      effort += tipos.some((id) => HARD_TIPOS.has(id)) ? -3 : 0
+      effort += tipos.some((id) => GENTLE_TIPOS.has(id)) ? 2 : 0
+    } else if (opts.esfuerzo === 'exigente') {
+      effort += tipos.some((id) => HARD_TIPOS.has(id)) ? 3 : 0
+    }
+    // Turismo silver: además del esfuerzo, prioriza lo pausado y la dificultad "Fácil" de la ficha.
+    if (sv) {
+      effort += tipos.some((id) => HARD_TIPOS.has(id)) ? -4 : 0
+      effort += tipos.some((id) => GENTLE_TIPOS.has(id)) ? 3 : 0
+      const dif = acfStr(e.acf?.dificultad)?.toLowerCase() ?? ''
+      effort += dif.startsWith('f') ? 2 : dif.startsWith('i') ? -2 : 0
+      // Duración corta declarada en la ficha (≤ 3 h) suma para ritmo pausado.
+      if (sv.ritmo === 'pausado' && marcasSilver(tipos, null, acfStr(e.acf?.duracion)).corta) effort += 1
+      // "Priorizar accesibilidad": lo que declara accesibilidad en su ficha va primero.
+      if (sv.priorizarAcc && estadoAccesibilidad(decode(e.title.rendered), acfStr(e.acf?.descripcion_corta_experiencia), plainText(e)).nivel > 0) effort += 6
+    }
+    return match * 2 + (imageOf(e) ? 1 : 0) + effort
+  }
 
   const chosen: PlanItem[] = []
-  const tiposUsados = new Set<string>() // variedad: no repetir tipo dentro del día
-  const MAX = Math.max(2, Math.min(4, opts.maxItems))
+  // En una ruta temática el día lo marcan sus fichas (mínimo 2): no se rellena con temas ajenos a la ruta.
+  const MAX = opts.rutaItems?.length
+    ? Math.max(2, Math.min(4, opts.rutaItems.length))
+    : Math.max(2, Math.min(4, opts.maxItems))
+
+  // 0) Ruta temática: las fichas de la ruta para este día, en su orden.
+  for (const e of opts.rutaItems ?? []) {
+    if (seen.has(e.link)) continue
+    seen.add(e.link)
+    chosen.push(toPlanItem(e, 'tipo_de_experiencia', wantTipos, municipio, null, true))
+  }
+
+  const build = (nivel: 'estricta' | 'normal') =>
+    experiencias
+      .filter((e) => !seen.has(e.link) && aptaMovilidad(e, nivel))
+      .map((e) => ({ e, score: score(e) }))
+      .sort((a, b) => b.score - a.score)
+
+  let scored = build(sv?.movilidad === 'apoyo' ? 'estricta' : 'normal')
+  // Si el filtro de movilidad no deja nada, se relaja un paso (y se avisa).
+  if (scored.length === 0 && sv?.movilidad === 'apoyo') {
+    scored = build('normal')
+    if (scored.length) opts.onRelaxed?.()
+  }
+
+  const tiposUsados = new Set<string>(chosen.map((c) => c.tipo)) // variedad: no repetir tipo dentro del día
 
   // 1) Experiencias: prioriza puntaje alto y tipos NO repetidos en el día.
   for (const s of scored) {
@@ -433,13 +502,17 @@ async function prestadoresForCat(
   municipio: string,
   max: number,
   bias: RegExp | null = null,
+  priorizarAcc = false,
 ): Promise<PlanItem[]> {
   const list = await wpGet(
     `/prestadores?zonas=${zonaId}&categorias_servicios=${catId}&per_page=20&_embed`,
   ).catch(() => [] as WpItem[])
   // Puntúa: primero las que coinciden con la preferencia del perfil, luego con imagen.
   const rank = (p: WpItem) =>
-    (bias && bias.test(decode(p.title.rendered)) ? 2 : 0) + (imageOf(p) ? 1 : 0)
+    (bias && bias.test(decode(p.title.rendered)) ? 2 : 0) +
+    (imageOf(p) ? 1 : 0) +
+    // Accesibilidad declarada por el propio prestador en su ficha (hoy ninguna lo hace en el catálogo).
+    (priorizarAcc && estadoAccesibilidad(decode(p.title.rendered), plainText(p)).nivel > 0 ? 4 : 0)
   const withImg = [...list].sort((a, b) => rank(b) - rank(a))
   const out: PlanItem[] = []
   for (const p of withImg) {
@@ -524,6 +597,27 @@ async function opcionesForMuni(
   }
 }
 
+/* ----------------------------------------------- orden por cercanía real */
+/* Ordena los municipios en una cadena de "vecino más cercano" usando el tiempo de
+ * traslado por carretera (OSRM/OSM, lib/territorio.ts). Parte del primero de la
+ * secuencia por región. Sin dato de traslado, conserva el orden recibido. */
+function ordenarPorCercania(slugs: string[]): string[] {
+  const rest = [...new Set(slugs)]
+  if (rest.length <= 2) return rest
+  const out: string[] = [rest.shift()!]
+  while (rest.length) {
+    const last = out[out.length - 1]!
+    let best = 0
+    let bestMin = Infinity
+    rest.forEach((c, i) => {
+      const m = traslado(last, c)?.min ?? 9999
+      if (m < bestMin) { bestMin = m; best = i }
+    })
+    out.push(rest.splice(best, 1)[0]!)
+  }
+  return out
+}
+
 /* ------------------------------------------------------------------- POST */
 export async function POST(req: Request) {
   let body: PlanRequest
@@ -533,20 +627,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'invalid JSON' }, { status: 400 })
   }
 
-  const dias = Math.min(12, Math.max(2, Math.round(Number(body.dias)) || 3))
-  const intereses = Array.isArray(body.intereses) ? body.intereses.filter((i) => INTEREST_TIPO[i]) : []
+  const ruta: Ruta | undefined = typeof body.ruta === 'string' ? RUTA_POR_ID[body.ruta] : undefined
+  const regen =
+    body.regen && typeof body.regen.slug === 'string' && ZONA_ID[body.regen.slug]
+      ? { slug: body.regen.slug, n: Number(body.regen.n) || 1, excluir: Array.isArray(body.regen.excluir) ? body.regen.excluir.filter((x) => typeof x === 'string') : [] }
+      : null
+
+  const dias = ruta ? ruta.dias.length : Math.min(12, Math.max(2, Math.round(Number(body.dias)) || 3))
+  const reqIntereses = Array.isArray(body.intereses) ? body.intereses.filter((i) => INTEREST_TIPO[i]) : []
+  const intereses = reqIntereses.length || !ruta ? reqIntereses : ruta.intereses
   const wantTipos = new Set<number>(intereses.flatMap((i) => INTEREST_TIPO[i] ?? []))
 
   const lang: 'es' | 'en' = body.lang === 'en' ? 'en' : 'es'
   const compania = typeof body.compania === 'string' ? body.compania : null
-  // Turismo silver: adultos mayores. Además de "compañía", ajusta esfuerzo,
-  // alojamiento y narrativa para proponer lugares/actividades acordes a ellos.
+  // Turismo silver: adultos mayores. Con sus preferencias (movilidad, pausas, traslados,
+  // accesibilidad) ajusta la selección, el ritmo y las notas del plan.
   const silver = compania === 'silver'
+  const sv: SilverPrefs | null = silver ? sanitizeSilver(body.silver ?? ruta?.silver) : null
 
   // --- Preferencias adicionales del perfil (preguntas 4–8 del demo) ---
   const str = (v: unknown) => (typeof v === 'string' && v ? v : null)
-  const ritmo = str(body.ritmo)
-  const esfuerzo = str(body.esfuerzo)
+  const ritmo = sv ? (sv.ritmo === 'pausado' ? 'tranquilo' : 'equilibrado') : str(body.ritmo)
+  const esfuerzo = sv ? 'suave' : str(body.esfuerzo)
   const alojamiento = str(body.alojamiento)
   const sabores = str(body.sabores)
   const transporte = str(body.transporte)
@@ -556,7 +658,7 @@ export async function POST(req: Request) {
 
   // Alojamiento → sesga qué ficha de Alojamiento se muestra (por palabras del título).
   // Turismo silver sin preferencia explícita ("me es indiferente"): prioriza
-  // hotel en el pueblo (más cómodo y accesible que finca/glamping/camping).
+  // hotel en el pueblo (más cómodo que finca/glamping/camping, según el nombre de la ficha).
   const alojBias =
     alojamiento === 'pueblo'
       ? /hotel|hostal|hospedaje|boutique|posada|casa/i
@@ -583,42 +685,64 @@ export async function POST(req: Request) {
   const surtido = [...DEFAULT_MUNIS].sort(
     (a, b) => reactivacionDe(b).prioridad - reactivacionDe(a).prioridad,
   )
-  // Secuencia por región: agrupa municipios cercanos para una ruta coherente.
-  const base = sequenceByRegion(picked.length ? picked : surtido)
-  let note: string | null = picked.length
+  // Secuencia: agrupa por región y luego encadena por tiempo de traslado real
+  // (vecino más cercano), para que la ruta día a día pierda poco tiempo en carretera.
+  const base = ordenarPorCercania(sequenceByRegion(picked.length ? picked : surtido))
+  let note: string | null = picked.length || ruta
     ? null
     : lang === 'en'
       ? 'Route prioritizing the towns with the most earthquake-hit businesses (Es natural ayudar a Caldas directory), based on your interests.'
       : 'Ruta que prioriza los municipios con más comercio afectado por el sismo (directorio Es natural ayudar a Caldas), según tus intereses.'
 
   // Un municipio por día; si hay menos municipios que días, se reparten cíclicamente.
-  const perDay: string[] = Array.from({ length: dias }, (_, d) => base[d % base.length]!)
+  // Con ruta temática, los días y municipios los fija la ruta.
+  const perDay: string[] = regen
+    ? [regen.slug]
+    : ruta
+      ? ruta.dias.map((d) => d.slug)
+      : Array.from({ length: dias }, (_, d) => base[d % base.length]!)
 
   try {
+    // Fichas de la ruta temática, pedidas al catálogo (vigentes, no la instantánea).
+    let rutaItems: WpItem[] = []
+    if (ruta) {
+      const ids = idsDeRuta(ruta)
+      rutaItems = await wpGet(`/experiencia?include=${ids.join(',')}&per_page=${ids.length}&_embed`).catch(() => [] as WpItem[])
+    }
+
+    const avisos = new Set<'movilidad-relajada' | 'traslado-largo'>()
     const days: PlanDay[] = []
-    const seen = new Set<string>()
+    const seen = new Set<string>(regen?.excluir ?? [])
     const seenMunis = new Set<string>()
     for (let d = 0; d < perDay.length; d++) {
       const slug = perDay[d]!
+      const prevSlug = d > 0 ? perDay[d - 1]! : null
       const muniLabel = ZONA_LABEL[slug] ?? slug
       const zonaId = ZONA_ID[slug]!
-      const items = await itemsForMuni(zonaId, wantTipos, seen, muniLabel, { maxItems, esfuerzo, silver })
+      const rutaDia = ruta?.dias[d]
+      const items = await itemsForMuni(zonaId, wantTipos, seen, muniLabel, {
+        maxItems: ruta ? Math.max(2, maxItems) : maxItems,
+        esfuerzo,
+        silver: sv,
+        rutaItems: rutaDia ? rutaDia.paradas.map((p) => rutaItems.find((x) => x.id === p.id)).filter((x): x is WpItem => !!x) : undefined,
+        onRelaxed: () => avisos.add('movilidad-relajada'),
+      })
       // Con operador turístico: suma una agencia local del municipio al plan del día.
       if (transporte === 'operador') {
-        const ag = await prestadoresForCat(zonaId, CAT_AGENCIAS, seen, muniLabel, 1)
+        const ag = await prestadoresForCat(zonaId, CAT_AGENCIAS, seen, muniLabel, 1, null, !!sv?.priorizarAcc)
         items.push(...ag)
       }
       // Capa de gastronomía y economía del visitante (contenido real + dato curado).
       const [comer, dormir] = await Promise.all([
-        prestadoresForCat(zonaId, CAT_GASTRONOMIA, seen, muniLabel, 2, saboresBias),
-        prestadoresForCat(zonaId, CAT_ALOJAMIENTO, seen, muniLabel, 2, alojBias),
+        prestadoresForCat(zonaId, CAT_GASTRONOMIA, seen, muniLabel, 2, saboresBias, !!sv?.priorizarAcc),
+        prestadoresForCat(zonaId, CAT_ALOJAMIENTO, seen, muniLabel, 2, alojBias, !!sv?.priorizarAcc),
       ])
       const g = GASTRONOMIA_POR_SLUG[slug]
       const plato = g
         ? { plato: g.plato, nota: g.nota, foto: FOTO_POR_SLUG[slug] ?? null }
         : null
       // El directorio del sismo solo la primera vez que aparece el municipio.
-      const primeraVez = !seenMunis.has(slug)
+      const primeraVez = !seenMunis.has(slug) && !regen
       const comercios = primeraVez ? comerciosDe(slug, 3, true) : []
       const operadoresTodos = primeraVez ? operadoresDe(slug) : []
       const operadores = operadoresTodos.slice(0, 3)
@@ -638,10 +762,36 @@ export async function POST(req: Request) {
       const opciones = await opcionesForMuni(zonaId, slug, muniLabel, yaMostrados, operadoresMostrados)
       const tocaVolcan = items.some((i) => TOCA_VOLCAN.test(`${i.title} ${i.lugar} ${i.desc ?? ''}`))
       const alertas = tocaVolcan ? [await alertaVolcan()] : undefined
+
+      // Logística con fuente citada: traslado desde el día anterior, altitud y cercanía.
+      const tr = prevSlug && prevSlug !== slug ? traslado(prevSlug, slug) : null
+      if (tr && sv?.traslados === 'cortos' && tr.min > MAX_TRASLADO_CORTO_MIN) avisos.add('traslado-largo')
+      const conCoord = items.filter((i) => i.lat !== null && i.lng !== null)
+      let cercaniaKm: number | null = null
+      for (let i = 0; i < conCoord.length; i++)
+        for (let j = i + 1; j < conCoord.length; j++) {
+          const km = haversineKm({ lat: conCoord[i]!.lat!, lng: conCoord[i]!.lng! }, { lat: conCoord[j]!.lat!, lng: conCoord[j]!.lng! })
+          cercaniaKm = Math.max(cercaniaKm ?? 0, km)
+        }
+      const terr = TERRITORIO_POR_SLUG[slug]
+      const logistica = {
+        traslado: tr && prevSlug ? { desde: ZONA_LABEL[prevSlug] ?? prevSlug, min: tr.min, km: tr.km } : null,
+        altitud: terr ? { m: terr.altitud, q: terr.q } : null,
+        cercaniaKm: cercaniaKm !== null ? Math.round(cercaniaKm * 10) / 10 : null,
+      }
       days.push({
-        n: d + 1, municipio: muniLabel, subregion, items, plato, comer, dormir,
-        comercios, operadores, opciones, impacto, alertas,
+        n: regen ? regen.n : d + 1, slug, municipio: muniLabel, subregion, items, plato, comer, dormir,
+        comercios, operadores, opciones, impacto, alertas, logistica,
       })
+    }
+
+    // Regenerar un solo día: no hace falta narrativa, impacto ni mapa.
+    if (regen) {
+      const payload: PlanResponse = {
+        days, usedInterests: intereses, note: null, intro: null, shareText: '', mapsAllUrl: '', mapsEmbedUrl: '',
+        aiNarrative: false, ruta: ruta?.id ?? null,
+      }
+      return NextResponse.json(payload)
     }
 
     if (!note && days.every((dd) => dd.items.length === 0)) {
@@ -667,11 +817,11 @@ export async function POST(req: Request) {
           : null
     if (moveNote) note = note ? `${note} ${moveNote}` : moveNote
 
-    // Nota para turismo silver: qué se ajustó pensando en adultos mayores.
-    if (silver) {
+    // Nota para turismo silver: qué se ajustó (y con qué base) pensando en adultos mayores.
+    if (sv) {
       const silverNote = lang === 'en'
-        ? 'Route adjusted for silver tourism: gentler activities, less walking and comfortable lodging in town.'
-        : 'Ruta ajustada para turismo silver: actividades más pausadas, menos caminata y alojamiento cómodo en el pueblo.'
+        ? 'Route adjusted for silver tourism: we prioritized listings the catalog rates “Easy”, gentler experience types and hotel-style lodging (judged by the listing name). Nothing here is certified as accessible: confirm ramps, stairs and bathrooms with each provider.'
+        : 'Ruta ajustada para turismo silver: priorizamos fichas que el catálogo marca como dificultad “Fácil”, tipos de experiencia más pausados y alojamiento tipo hotel (según el nombre de la ficha). Nada aquí está certificado como accesible: confirma rampas, escaleras y baños con cada prestador.'
       note = note ? `${note} ${silverNote}` : silverNote
     }
 
@@ -710,7 +860,7 @@ export async function POST(req: Request) {
       note = note ? `${note} ${push}` : push
     }
 
-    // Narrativa: IA si hay ANTHROPIC_API_KEY; si no o si falla, fallback por reglas.
+    // Narrativa: IA si hay GROQ_API_KEY; si no o si falla, fallback por reglas.
     const { intro, aiNarrative } = await narrate(days, intereses, compania, lang, {
       ritmo, esfuerzo, alojamiento, sabores, transporte, silver,
     })
@@ -718,7 +868,7 @@ export async function POST(req: Request) {
     // Enlaces para compartir.
     const uniqueMunis = [...new Set(days.map((d) => d.municipio))]
     const mapsAllUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(uniqueMunis.join(', ') + ', Caldas, Colombia')}`
-    const shareText = buildShareText(days, intro, uniqueMunis, lang)
+    const shareText = buildShareText(days, intro, lang)
 
     // Mapa embebido (sin API key). Con 1 municipio: un marcador. Con 2+: la ruta
     // en coche que los une, con cada municipio señalado (A, B, C…) y las
@@ -733,6 +883,8 @@ export async function POST(req: Request) {
 
     const payload: PlanResponse = {
       days, usedInterests: intereses, note, intro, shareText, mapsAllUrl, mapsEmbedUrl, aiNarrative, impacto,
+      ruta: ruta?.id ?? null,
+      avisosSilver: avisos.size ? [...avisos] : undefined,
     }
     return NextResponse.json(payload)
   } catch (e) {
@@ -777,8 +929,8 @@ async function narrate(
     const munis = [...new Set(days.map((d) => d.municipio))]
     const intro = prefs.silver
       ? lang === 'en'
-        ? `A ${days.length}-day route through ${munis.join(', ')} for silver tourism: comfortable pace, accessible stops, real Caldas es Natural listings.`
-        : `Una ruta de ${days.length} días por ${munis.join(', ')} pensada para turismo silver: ritmo cómodo, paradas accesibles y fichas reales de Caldas es Natural.`
+        ? `A ${days.length}-day route through ${munis.join(', ')} for silver tourism: comfortable pace, listings rated “Easy” and real Caldas es Natural content.`
+        : `Una ruta de ${days.length} días por ${munis.join(', ')} pensada para turismo silver: ritmo cómodo, fichas de dificultad “Fácil” y contenido real de Caldas es Natural.`
       : lang === 'en'
         ? `A ${days.length}-day route through ${munis.join(', ')} with real Caldas es Natural listings.`
         : `Una ruta de ${days.length} días por ${munis.join(', ')} con fichas reales de Caldas es Natural.`
@@ -803,7 +955,7 @@ async function narrate(
       `do NOT invent places, prices, hours or facts. If a day has no items, say it is a free/open day. ` +
       (prefs.silver
         ? `The traveler is a silver-tourism segment (older adults): keep the tone reassuring, ` +
-          `note comfort/accessibility/pace where relevant, and never suggest extreme effort. `
+          `mention comfort and pace where relevant, never suggest extreme effort, and NEVER claim that any place is accessible or adapted (no accessibility data exists). `
         : '') +
       `Return STRICT JSON ONLY (no markdown), shape: ` +
       `{"intro": string (<=2 sentences), "days": [{"day": number, "line": string (1 sentence)}]}.`
@@ -866,23 +1018,4 @@ async function narrate(
   } catch {
     return ruleFallback()
   }
-}
-
-/* Texto plano para compartir por WhatsApp (bilingüe según el idioma pedido). */
-function buildShareText(days: PlanDay[], intro: string | null, munis: string[], lang: 'es' | 'en'): string {
-  const L = lang === 'en'
-  const head = L ? `My Caldas itinerary (${days.length} days)` : `Mi itinerario por Caldas (${days.length} días)`
-  const lines: string[] = [head]
-  if (intro) lines.push(intro)
-  lines.push('')
-  for (const d of days) {
-    lines.push(`${L ? 'Day' : 'Día'} ${d.n} · ${d.municipio}`)
-    if (d.items.length === 0) lines.push(`  - ${L ? '(free day)' : '(día libre)'}`)
-    for (const it of d.items) lines.push(`  - ${it.title} (${it.tipo}) · ${it.lugar}`)
-    if (d.plato) lines.push(`  ${L ? 'Eat' : 'Comer'}: ${d.plato.plato}`)
-    for (const it of d.comer ?? []) lines.push(`  - ${it.title} (${it.tipo}) · ${it.lugar}`)
-    lines.push('')
-  }
-  lines.push(L ? 'Built with Caldas es Natural · esnatural.caldas.gov.co' : 'Armado con Caldas es Natural · esnatural.caldas.gov.co')
-  return lines.join('\n')
 }

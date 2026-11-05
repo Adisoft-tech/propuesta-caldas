@@ -24,14 +24,14 @@ import { Kicker, GradientText } from '@/components/ui/primitives'
 import { fadeUp, popIn, stagger } from '@/lib/motion'
 
 const FUNCIONES: { icon: LucideIcon; text: string }[] = [
-  { icon: ClipboardList, text: 'Perfil en 9 preguntas, sin registro' },
-  { icon: Accessibility, text: 'Filtro de turismo silver (adultos mayores)' },
-  { icon: Route, text: 'Itinerarios editables de 2 a 12 días' },
+  { icon: ClipboardList, text: 'Perfil en pocas preguntas, sin registro, con vista previa viva' },
+  { icon: Accessibility, text: 'Modo silver: ritmo, movilidad, traslados cortos y texto grande' },
+  { icon: Route, text: 'Itinerarios de 2 a 12 días: mover, cambiar un día y deshacer' },
   { icon: UtensilsCrossed, text: 'Plato típico y restaurantes por municipio' },
   { icon: BedDouble, text: 'Dónde dormir con fichas reales del catálogo' },
   { icon: HeartHandshake, text: 'Directorio de comercio local afectado por el sismo' },
   { icon: Briefcase, text: 'Operadores de turismo afectados, dentro de cada día' },
-  { icon: ShieldCheck, text: 'Estado del sello de cada prestador, con su evidencia' },
+  { icon: ShieldCheck, text: 'Sellos por módulo y resumen por plan, con leyenda de niveles' },
   { icon: Flame, text: 'Aviso del volcán en vivo (SGC) en los días que tocan el nevado' },
   { icon: TrendingUp, text: 'Índice de reactivación post-sismo por municipio' },
   { icon: Mail, text: 'Envío del itinerario aprobado al correo del viajero' },

@@ -6,7 +6,7 @@ import { SlideShell } from '@/components/ui/SlideShell'
 import { BrandLogo, Kicker, GradientText, Chip } from '@/components/ui/primitives'
 import { fadeUp, popIn, stagger } from '@/lib/motion'
 
-const CHIPS = ['27 municipios', '9 preguntas, sin registro', 'Sellos de confianza', 'Fuentes públicas citadas']
+const CHIPS = ['27 municipios', 'Sin registro', 'Turismo silver', 'Sellos de confianza']
 
 export default function Slide() {
   return (

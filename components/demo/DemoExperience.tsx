@@ -12,16 +12,31 @@ import {
 } from 'framer-motion'
 import {
   Coffee, Droplets, Footprints, Compass, Landmark, UtensilsCrossed, Bird, Palette,
-  User, Heart, Baby, Users, X, Check, RotateCcw, MapPin, ArrowRight, ChevronLeft, ChevronRight,
+  User, Heart, Baby, Users, X as XIcon, Check, RotateCcw, MapPin, ArrowRight, ChevronLeft, ChevronRight,
   CalendarDays, CalendarPlus, Wand2, ExternalLink, AlertTriangle, Map, Share2, Copy,
   ChefHat, BedDouble, HeartHandshake, Store, Globe, Phone, MessageCircle,
   Gauge, Clock, Star, Briefcase, TrendingUp, Database,
   Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
-  Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2, Accessibility, ShieldCheck, ShieldQuestion, ShieldAlert, Flame,
+  Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2, Accessibility, ShieldCheck, Flame,
+  Type, Undo2, ArrowUp, ArrowDown, RefreshCw, Lightbulb, Sofa, Route as RouteIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { estadoPublico } from '@/lib/sellos'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
+import { buildShareText } from '@/lib/plan'
+import { SILVER_DEFAULT, MAX_TRASLADO_CORTO_MIN, type SilverPrefs } from '@/lib/silver'
+import { TERRITORIO, TERRITORIO_POR_SLUG, traslado, fmtMin } from '@/lib/territorio'
+import { GASTRONOMIA_POR_SLUG } from '@/lib/gastronomia'
+import { IMAGENES, FOTO_MUNICIPIO } from '@/lib/imagenes'
+import { RUTA_POR_ID, type Ruta } from '@/lib/rutas'
+import { consejoDia, consejosCarga } from '@/lib/consejos'
+import OptionArt, { hasArt } from './OptionArt'
+import { tx, type X } from './textos'
+import {
+  LeyendaProvider, ModulosDots, ResumenSellosLinea, SelloChip, SellosLeyenda, fichaDeComercio, fichaDeItem,
+  fichasDelDia, resumenSellos,
+} from './SellosUI'
+import { DayLogistica, PausaBloque, SilverMarks, SilverPorQue, SilverStep } from './SilverUI'
+import { RutasStrip } from './RutasUI'
 
 /* Tokens de movimiento del proyecto (lib/motion.ts). */
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
@@ -38,7 +53,7 @@ const t = {
     back: 'Atrás',
     stepOf: (n: number, total: number) => `Paso ${n} de ${total}`,
     introTitle: 'Arma tu viaje por Caldas',
-    introSub: 'Nueve preguntas rápidas, sin registro. Eliges lo que te gusta y te armamos el plan.',
+    introSub: 'Unas preguntas rápidas, sin registro. Eliges lo que te gusta y te armamos el plan.',
     start: 'Empezar',
     introTime: 'Te toma menos de un minuto',
     q1Kicker: 'Pregunta 1 de 9',
@@ -127,6 +142,7 @@ const t = {
     selloVerificarTitle: 'Sello de confianza: aún no verificado',
     sellosLink: 'Sellos de confianza y seguridad del destino',
     sellosHint: 'Ver cómo se verifica un prestador',
+    editHintCambios: 'Estás editando: quita, agrega, sube o baja fichas, o mueve días. Puedes deshacer.',
     alertaFuente: 'Fuente',
     alertaEnVivo: 'boletín vigente',
     alertaRespaldo: 'última lectura verificada',
@@ -173,7 +189,7 @@ const t = {
     back: 'Back',
     stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
     introTitle: 'Plan your trip through Caldas',
-    introSub: 'Nine quick questions, no sign-up. Pick what you like and we build your plan.',
+    introSub: 'A few quick questions, no sign-up. Pick what you like and we build your plan.',
     start: 'Start',
     introTime: 'Takes under a minute',
     q1Kicker: 'Question 1 of 9',
@@ -261,6 +277,7 @@ const t = {
     selloVerificarTitle: 'Trust seal: not verified yet',
     sellosLink: 'Trust seals and destination safety',
     sellosHint: 'See how a provider gets verified',
+    editHintCambios: 'You are editing: remove, add, move listings up or down, or move days. You can undo.',
     alertaFuente: 'Source',
     alertaEnVivo: 'current bulletin',
     alertaRespaldo: 'last verified reading',
@@ -309,12 +326,12 @@ type Interes = { id: string; label: Loc; tag: Loc; icon: LucideIcon; from: strin
 
 const INTERESES: Interes[] = [
   { id: 'cafe', label: { es: 'Café', en: 'Coffee' }, tag: { es: 'Fincas, catación y paisaje cultural', en: 'Farms, tasting and cultural landscape' }, icon: Coffee, from: '#7A4B1E', to: '#4E2E12', img: '/esnatural/foto-centro-sur.jpg' },
-  { id: 'termales', label: { es: 'Aguas termales', en: 'Hot springs' }, tag: { es: 'Descanso entre montañas', en: 'Rest among the mountains' }, icon: Droplets, from: '#1E88C7', to: '#0B4F7A' },
-  { id: 'senderismo', label: { es: 'Naturaleza y senderismo', en: 'Nature and hiking' }, tag: { es: 'Bosques, nevado y miradores', en: 'Forests, snow peak and lookouts' }, icon: Footprints, from: '#2F7D14', to: '#17420A', img: '/esnatural/foto-norte.jpg' },
+  { id: 'termales', label: { es: 'Aguas termales', en: 'Hot springs' }, tag: { es: 'Descanso entre montañas', en: 'Rest among the mountains' }, icon: Droplets, from: '#1E88C7', to: '#0B4F7A', img: IMAGENES.termales.src },
+  { id: 'senderismo', label: { es: 'Naturaleza y senderismo', en: 'Nature and hiking' }, tag: { es: 'Bosques, nevado y miradores', en: 'Forests, snow peak and lookouts' }, icon: Footprints, from: '#2F7D14', to: '#17420A', img: IMAGENES.frailejones.src },
   { id: 'aventura', label: { es: 'Aventura', en: 'Adventure' }, tag: { es: 'Parapente, rafting y canopy', en: 'Paragliding, rafting and canopy' }, icon: Compass, from: '#E8871E', to: '#9A5510' },
   { id: 'cultura', label: { es: 'Cultura y patrimonio', en: 'Culture and heritage' }, tag: { es: 'Pueblos, arriería y tradición', en: 'Towns, muleteering and tradition' }, icon: Landmark, from: '#8A3FC0', to: '#54237A', img: '/esnatural/foto-belalcazar.png' },
-  { id: 'gastronomia', label: { es: 'Gastronomía', en: 'Gastronomy' }, tag: { es: 'Cocina de montaña y café', en: 'Mountain cuisine and coffee' }, icon: UtensilsCrossed, from: '#E23E96', to: '#8F1E5C' },
-  { id: 'aves', label: { es: 'Avistamiento de aves', en: 'Bird watching' }, tag: { es: 'Cientos de especies nativas', en: 'Hundreds of native species' }, icon: Bird, from: '#0EA5A0', to: '#075E5B' },
+  { id: 'gastronomia', label: { es: 'Gastronomía', en: 'Gastronomy' }, tag: { es: 'Cocina de montaña y café', en: 'Mountain cuisine and coffee' }, icon: UtensilsCrossed, from: '#E23E96', to: '#8F1E5C', img: '/gastronomia/pionono.jpg' },
+  { id: 'aves', label: { es: 'Avistamiento de aves', en: 'Bird watching' }, tag: { es: 'Reservas y senderos para observar aves', en: 'Reserves and trails for birdwatching' }, icon: Bird, from: '#0EA5A0', to: '#075E5B', img: IMAGENES.colibri.src },
   { id: 'artesanias', label: { es: 'Artesanías', en: 'Crafts' }, tag: { es: 'Tejido, guadua y cerámica', en: 'Weaving, bamboo and ceramics' }, icon: Palette, from: '#C99A00', to: '#856600', img: '/esnatural/foto-artesanias.png' },
 ]
 
@@ -356,24 +373,34 @@ const TRANSPORTE: Opcion[] = [
   { id: 'operador', label: { es: 'Con un operador turístico', en: 'With a tour operator' }, icon: Compass },
 ]
 
-// Municipios reconocibles de Caldas (muestra ilustrativa; en producción, catálogo de los 27).
-// Los nombres se mantienen iguales en ambos idiomas.
-type Muni = { id: string; label: string; img?: string }
-const MUNICIPIOS: Muni[] = [
-  { id: 'manizales', label: 'Manizales', img: '/esnatural/foto-manizales.jpg' },
-  { id: 'villamaria', label: 'Villamaría' },
-  { id: 'chinchina', label: 'Chinchiná' },
-  { id: 'neira', label: 'Neira' },
-  { id: 'salamina', label: 'Salamina' },
-  { id: 'aguadas', label: 'Aguadas' },
-  { id: 'pensilvania', label: 'Pensilvania' },
-  { id: 'riosucio', label: 'Riosucio' },
-  { id: 'marmato', label: 'Marmato' },
-  { id: 'supia', label: 'Supía' },
-  { id: 'anserma', label: 'Anserma' },
-  { id: 'belalcazar', label: 'Belalcázar', img: '/esnatural/foto-belalcazar.png' },
-  { id: 'la-dorada', label: 'La Dorada' },
+// Los 27 municipios de Caldas (nombre, altitud y coordenadas de lib/territorio.ts, con fuente
+// Wikidata). Primero los más visitados; luego el resto por orden alfabético. La subregión sale de
+// lib/gastronomia.ts. Los nombres se mantienen iguales en ambos idiomas.
+type Muni = { id: string; label: string; img?: string; sub?: string; altitud: number }
+const MUNI_PRIMEROS = [
+  'manizales', 'villamaria', 'chinchina', 'neira', 'salamina', 'aguadas', 'pensilvania',
+  'riosucio', 'marmato', 'supia', 'anserma', 'belalcazar', 'la-dorada',
 ]
+const MUNI_IMG_PROPIA: Record<string, string> = {
+  manizales: '/esnatural/foto-manizales.jpg',
+  belalcazar: '/esnatural/foto-belalcazar.png',
+}
+const MUNICIPIOS: Muni[] = [
+  ...MUNI_PRIMEROS,
+  ...TERRITORIO.map((t) => t.slug).filter((sl) => !MUNI_PRIMEROS.includes(sl)).sort((a, b) =>
+    TERRITORIO_POR_SLUG[a]!.nombre.localeCompare(TERRITORIO_POR_SLUG[b]!.nombre, 'es'),
+  ),
+].map((slug) => {
+  const t = TERRITORIO_POR_SLUG[slug]!
+  const foto = FOTO_MUNICIPIO[slug]
+  return {
+    id: slug,
+    label: t.nombre,
+    img: MUNI_IMG_PROPIA[slug] ?? (foto ? IMAGENES[foto].src : undefined),
+    sub: GASTRONOMIA_POR_SLUG[slug]?.subregion,
+    altitud: t.altitud,
+  }
+})
 
 type Profile = {
   intereses: string[]
@@ -385,18 +412,25 @@ type Profile = {
   sabores: string | null
   transporte: string | null
   municipios: string[]
+  /** Preferencias de turismo silver (solo con compania === 'silver'). */
+  silver: SilverPrefs | null
+  /** Ruta temática de Adisoft elegida en la portada (lib/rutas.ts). */
+  ruta: string | null
 }
 const EMPTY: Profile = {
   intereses: [], dias: null, compania: null, ritmo: null, esfuerzo: null,
-  alojamiento: null, sabores: null, transporte: null, municipios: [],
+  alojamiento: null, sabores: null, transporte: null, municipios: [], silver: null, ruta: null,
 }
 
 type Step =
-  | 'intro' | 'intereses' | 'dias' | 'compania' | 'ritmo' | 'esfuerzo'
+  | 'intro' | 'intereses' | 'dias' | 'compania' | 'ritmo' | 'esfuerzo' | 'silver'
   | 'alojamiento' | 'sabores' | 'transporte' | 'municipios' | 'resultado'
-const QUESTION_STEPS: Step[] = [
-  'intereses', 'dias', 'compania', 'ritmo', 'esfuerzo', 'alojamiento', 'sabores', 'transporte', 'municipios',
-]
+/* Con turismo silver, las preguntas de ritmo y esfuerzo se reemplazan por una sola
+   pantalla específica (ritmo, movilidad, pausas, traslados y accesibilidad). */
+const stepsFor = (p: Profile): Step[] =>
+  p.compania === 'silver'
+    ? ['intereses', 'dias', 'compania', 'silver', 'alojamiento', 'sabores', 'transporte', 'municipios']
+    : ['intereses', 'dias', 'compania', 'ritmo', 'esfuerzo', 'alojamiento', 'sabores', 'transporte', 'municipios']
 
 /* Etiqueta corta de cada paso, para el stepper del encabezado. */
 const STEP_LABELS: Record<Step, Loc> = {
@@ -406,6 +440,7 @@ const STEP_LABELS: Record<Step, Loc> = {
   compania: { es: 'Compañía', en: 'Company' },
   ritmo: { es: 'Ritmo', en: 'Pace' },
   esfuerzo: { es: 'Esfuerzo', en: 'Effort' },
+  silver: { es: 'Turismo silver', en: 'Silver tourism' },
   alojamiento: { es: 'Alojamiento', en: 'Lodging' },
   sabores: { es: 'Sabores', en: 'Flavors' },
   transporte: { es: 'Transporte', en: 'Transport' },
@@ -425,6 +460,7 @@ const KIND_ICON: Record<PlanItem['kind'], LucideIcon> = {
 type EditSection = 'items' | 'comer' | 'dormir'
 type DayEdit = {
   removeItem: (sec: EditSection, idx: number) => void
+  moveItem: (sec: EditSection, idx: number, dir: -1 | 1) => void
   addItem: (sec: EditSection, it: PlanItem) => void
   removeOperador: (idx: number) => void
   addOperador: (c: PlanComercio) => void
@@ -439,8 +475,12 @@ export default function DemoExperience() {
   const [nav, setNav] = useState(0)
   const [profile, setProfile] = useState<Profile>(EMPTY)
   const [lang, setLang] = useState<Lang>('es')
+  const [big, setBig] = useState(false)
+  const bigTouched = useRef(false)
   const reduce = useReducedMotion()
   const T = t[lang]
+  const X = tx[lang]
+  const panelRef = useRef<HTMLDivElement>(null)
 
   const go = useCallback((s: Step) => {
     setStep(s)
@@ -452,27 +492,77 @@ export default function DemoExperience() {
     go('intro')
   }, [go])
 
-  const qIndex = QUESTION_STEPS.indexOf(step) // -1 en intro/resultado
+  const steps = stepsFor(profile)
+  const qIndex = steps.indexOf(step) // -1 en intro/resultado
+
+  /* Texto grande: escala todo el demo (las medidas están en rem). Se activa solo al
+     elegir turismo silver, pero la persona puede cambiarlo cuando quiera. */
+  useEffect(() => {
+    const el = document.documentElement
+    const prev = el.style.fontSize
+    if (big) el.style.fontSize = '118%'
+    return () => {
+      el.style.fontSize = prev
+    }
+  }, [big])
+
+  /* Al cambiar de paso, el foco pasa al panel: lectores de pantalla y teclado
+     arrancan en la pregunta nueva y no en el paso anterior. */
+  useEffect(() => {
+    if (nav > 0) panelRef.current?.focus({ preventScroll: true })
+  }, [nav])
 
   /* Vuelve a la pregunta anterior conservando lo ya respondido. El paso de
      swipe no guarda posición: al volver a él se reinicia desde el principio,
      por eso limpiamos los intereses para no duplicarlos. */
+  const jump = useCallback(
+    (target: Step) => {
+      if (target === 'intereses') setProfile((p) => ({ ...p, intereses: [] }))
+      go(target)
+    },
+    [go],
+  )
   const stepBack = useCallback(() => {
-    const i = QUESTION_STEPS.indexOf(step)
+    const i = steps.indexOf(step)
     if (i <= 0) return
-    const prev = QUESTION_STEPS[i - 1]
-    if (prev === 'intereses') setProfile((p) => ({ ...p, intereses: [] }))
-    go(prev)
-  }, [step, go])
+    jump(steps[i - 1]!)
+  }, [step, steps, jump])
+
+  const pickRuta = useCallback(
+    (r: Ruta) => {
+      setProfile({
+        ...EMPTY,
+        intereses: r.intereses,
+        dias: r.dias.length,
+        compania: r.silver ? 'silver' : null,
+        silver: r.silver ?? null,
+        municipios: [...new Set(r.dias.map((d) => d.slug))],
+        ruta: r.id,
+      })
+      if (r.silver && !bigTouched.current) setBig(true)
+      go('resultado')
+    },
+    [go],
+  )
+
+  const toggleBig = () => {
+    bigTouched.current = true
+    setBig((v) => !v)
+  }
 
   return (
     <div className="relative flex h-[100dvh] w-screen items-center justify-center overflow-hidden p-2 sm:p-4">
       <Ambient />
 
       {/* Una sola tarjeta responsive: sin panel de marca, sin bifurcación móvil/escritorio. */}
-      <div className="relative z-10 flex h-[min(880px,92vh)] max-h-[92vh] w-full max-w-[1100px] flex-col overflow-hidden rounded-[22px] border border-black/[0.08] bg-[#FBFAF6] shadow-[0_30px_90px_rgba(29,31,27,0.20)] sm:rounded-[32px]">
-        {/* Encabezado delgado: marca a la izquierda, idioma + reinicio a la derecha */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/[0.05] px-4 py-3 sm:px-6">
+      <div className="relative z-10 flex h-[min(880px,94dvh)] max-h-[94dvh] w-full max-w-[1100px] flex-col overflow-hidden rounded-[22px] border border-black/[0.08] bg-[#FBFAF6] shadow-[0_30px_90px_rgba(29,31,27,0.20)] sm:rounded-[32px]">
+        {/* Anuncio para lectores de pantalla al cambiar de paso */}
+        <div className="sr-only" aria-live="polite" role="status">
+          {qIndex >= 0 ? `${T.stepOf(qIndex + 1, steps.length)}: ${STEP_LABELS[step][lang]}` : step === 'resultado' ? STEP_LABELS.resultado[lang] : ''}
+        </div>
+
+        {/* Encabezado delgado: marca a la izquierda, texto grande + idioma + reinicio a la derecha */}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-black/[0.05] px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <Image
               src="/esnatural/caldas-es-natural-logo.png"
@@ -482,12 +572,24 @@ export default function DemoExperience() {
               className="h-8 w-8 shrink-0 object-contain"
               priority
             />
-            <span className="truncate font-display text-sm font-semibold text-ink sm:text-base">
+            <span className="hidden truncate font-display text-sm font-semibold text-ink min-[430px]:inline sm:text-base">
               Caldas es Natural
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={toggleBig}
+              aria-pressed={big}
+              aria-label={big ? X.textoNormal : X.textoGrande}
+              title={big ? X.textoNormal : X.textoGrande}
+              className={`grid h-11 w-11 cursor-pointer place-items-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
+                big ? 'border-accent bg-accent text-white' : 'border-black/[0.08] bg-white text-cloud hover:border-accent/40'
+              }`}
+            >
+              <Type className="h-4 w-4" />
+            </button>
             <LangToggle lang={lang} onChange={setLang} label={T.langLabel} />
             {step !== 'intro' && (
               <button
@@ -502,11 +604,11 @@ export default function DemoExperience() {
           </div>
         </div>
 
-        {/* Stepper: atrás + "Paso N de 9" + etiqueta + 9 segmentos */}
+        {/* Stepper: atrás + "Paso N de M" + etiqueta + segmentos */}
         {qIndex >= 0 && (
           <Stepper
             index={qIndex}
-            total={QUESTION_STEPS.length}
+            total={steps.length}
             label={STEP_LABELS[step][lang]}
             canBack={qIndex > 0}
             onBack={stepBack}
@@ -514,18 +616,23 @@ export default function DemoExperience() {
           />
         )}
 
+        {/* Vista previa viva del perfil: lo ya respondido, tocable para cambiarlo */}
+        {qIndex > 0 && <ProfilePreview profile={profile} step={step} lang={lang} X={X} onJump={jump} />}
+
         {/* Contenido */}
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.div
               key={`${step}-${nav}`}
+              ref={panelRef}
+              tabIndex={-1}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: -14 }}
               transition={{ duration: 0.3, ease: EASE_OUT }}
-              className="absolute inset-0 flex flex-col px-4 pb-4 pt-3 sm:px-6 sm:pb-5"
+              className="absolute inset-0 flex flex-col overflow-y-auto px-4 pb-4 pt-3 outline-none sm:px-6 sm:pb-5"
             >
-              {step === 'intro' && <Intro onStart={() => go('intereses')} T={T} />}
+              {step === 'intro' && <Intro onStart={() => go('intereses')} T={T} X={X} lang={lang} onPickRuta={pickRuta} />}
 
               {step === 'intereses' && (
                 <SwipeStep
@@ -554,6 +661,7 @@ export default function DemoExperience() {
 
               {step === 'compania' && (
                 <ChoiceStep
+                  group="compania"
                   title={T.q3Title}
                   hint={T.q3Hint}
                   columns={2}
@@ -561,14 +669,30 @@ export default function DemoExperience() {
                   lang={lang}
                   selected={profile.compania}
                   onPick={(id) => {
-                    setProfile((p) => ({ ...p, compania: id }))
-                    go('ritmo')
+                    if (id === 'silver') {
+                      setProfile((p) => ({ ...p, compania: id, silver: p.silver ?? SILVER_DEFAULT, ritmo: null, esfuerzo: null }))
+                      if (!bigTouched.current) setBig(true)
+                      go('silver')
+                    } else {
+                      setProfile((p) => ({ ...p, compania: id, silver: null }))
+                      go('ritmo')
+                    }
                   }}
+                />
+              )}
+
+              {step === 'silver' && (
+                <SilverStep
+                  X={X}
+                  prefs={profile.silver ?? SILVER_DEFAULT}
+                  onChange={(silver) => setProfile((p) => ({ ...p, silver }))}
+                  onContinue={() => go('alojamiento')}
                 />
               )}
 
               {step === 'ritmo' && (
                 <ChoiceStep
+                  group="ritmo"
                   title={T.qRitmoTitle}
                   hint={T.qRitmoHint}
                   columns={1}
@@ -585,6 +709,7 @@ export default function DemoExperience() {
 
               {step === 'esfuerzo' && (
                 <ChoiceStep
+                  group="esfuerzo"
                   title={T.qEsfuerzoTitle}
                   hint={T.qEsfuerzoHint}
                   columns={1}
@@ -601,6 +726,7 @@ export default function DemoExperience() {
 
               {step === 'alojamiento' && (
                 <ChoiceStep
+                  group="alojamiento"
                   title={T.qAlojTitle}
                   hint={T.qAlojHint}
                   columns={1}
@@ -617,6 +743,7 @@ export default function DemoExperience() {
 
               {step === 'sabores' && (
                 <ChoiceStep
+                  group="sabores"
                   title={T.qSaboresTitle}
                   hint={T.qSaboresHint}
                   columns={2}
@@ -632,6 +759,7 @@ export default function DemoExperience() {
 
               {step === 'transporte' && (
                 <ChoiceStep
+                  group="transporte"
                   title={T.qTransporteTitle}
                   hint={T.qTransporteHint}
                   columns={1}
@@ -649,6 +777,8 @@ export default function DemoExperience() {
               {step === 'municipios' && (
                 <MultiSelectStep
                   T={T}
+                  X={X}
+                  silver={profile.compania === 'silver' && profile.silver?.traslados === 'cortos'}
                   selected={profile.municipios}
                   onToggle={(id) =>
                     setProfile((p) => ({
@@ -666,14 +796,19 @@ export default function DemoExperience() {
                 />
               )}
 
-              {step === 'resultado' && <Result profile={profile} onReset={reset} reduce={!!reduce} lang={lang} T={T} />}
+              {step === 'resultado' && <Result profile={profile} onReset={reset} reduce={!!reduce} lang={lang} T={T} X={X} />}
             </motion.div>
           </AnimatePresence>
         </div>
 
         {/* Pie */}
-        <div className="shrink-0 px-4 pb-3 pt-1 text-center text-[0.66rem] text-cloud/50 sm:px-6 sm:text-[0.72rem]">
+        <div className={`shrink-0 px-4 pb-2.5 pt-1 text-center text-[0.66rem] leading-snug text-cloud/70 sm:block sm:px-6 sm:text-[0.72rem] ${step === 'intro' ? '' : 'hidden'}`}>
           {T.footerGastro}
+          <span className="hidden sm:inline">
+            {' · '}
+            {X.pieFuentes}{' · '}
+            <a href="/creditos" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{X.creditosLink}</a>
+          </span>
         </div>
       </div>
     </div>
@@ -736,6 +871,87 @@ function Stepper({
   )
 }
 
+/* ===================================================== Vista previa del perfil */
+/* Muestra, en vivo, lo que la persona ya respondió. Cada chip lleva a su pregunta
+   para cambiarla sin perder el resto. */
+function ProfilePreview({
+  profile, step, lang, X, onJump,
+}: {
+  profile: Profile
+  step: Step
+  lang: Lang
+  X: X
+  onJump: (s: Step) => void
+}) {
+  const short = (l: string) => l.split(' · ')[0]!.split(' (')[0]!
+  const lab = (opts: Opcion[], id: string | null) => {
+    const o = opts.find((x) => x.id === id)
+    return o ? short(o.label[lang]) : null
+  }
+  type Chip = { k: Step; node: ReactNode; text: string }
+  const chips: Chip[] = []
+  const order = stepsFor(profile)
+  const cur = order.indexOf(step)
+  const done = (k: Step) => order.indexOf(k) < cur
+
+  if (done('intereses') && profile.intereses.length) {
+    const its = INTERESES.filter((i) => profile.intereses.includes(i.id))
+    chips.push({
+      k: 'intereses',
+      text: its.map((i) => i.label[lang]).join(', '),
+      node: (
+        <span className="inline-flex items-center gap-0.5">
+          {its.slice(0, 5).map((i) => {
+            const Ic = i.icon
+            return <Ic key={i.id} className="h-3.5 w-3.5" aria-hidden />
+          })}
+          {its.length > 5 && <span className="ml-0.5">+{its.length - 5}</span>}
+        </span>
+      ),
+    })
+  }
+  if (done('dias') && profile.dias != null) chips.push({ k: 'dias', text: X.resumenDias(profile.dias), node: <>{X.resumenDias(profile.dias)}</> })
+  if (done('compania') && profile.compania) {
+    const txt = profile.compania === 'silver' ? X.silverChip : lab(COMPANIA, profile.compania)
+    if (txt) chips.push({ k: 'compania', text: txt, node: <>{txt}</> })
+  }
+  if (done('silver') && profile.silver) {
+    const sv = profile.silver
+    const txt = [
+      short(sv.ritmo === 'pausado' ? X.silverRitmoPausado : X.silverRitmoModerado),
+      sv.movilidad === 'libre' ? X.silverMovLibre : sv.movilidad === 'apoyo' ? X.silverMovApoyo : X.silverMovSin,
+    ].join(' · ')
+    chips.push({ k: 'silver', text: txt, node: <>{txt}</> })
+  }
+  if (done('ritmo') && lab(RITMO, profile.ritmo)) chips.push({ k: 'ritmo', text: lab(RITMO, profile.ritmo)!, node: <>{lab(RITMO, profile.ritmo)}</> })
+  if (done('esfuerzo') && lab(ESFUERZO, profile.esfuerzo)) chips.push({ k: 'esfuerzo', text: lab(ESFUERZO, profile.esfuerzo)!, node: <>{lab(ESFUERZO, profile.esfuerzo)}</> })
+  if (done('alojamiento') && lab(ALOJAMIENTO, profile.alojamiento)) chips.push({ k: 'alojamiento', text: lab(ALOJAMIENTO, profile.alojamiento)!, node: <>{lab(ALOJAMIENTO, profile.alojamiento)}</> })
+  if (done('sabores') && lab(SABORES, profile.sabores)) chips.push({ k: 'sabores', text: lab(SABORES, profile.sabores)!, node: <>{lab(SABORES, profile.sabores)}</> })
+  if (done('transporte') && lab(TRANSPORTE, profile.transporte)) chips.push({ k: 'transporte', text: lab(TRANSPORTE, profile.transporte)!, node: <>{lab(TRANSPORTE, profile.transporte)}</> })
+  if (chips.length === 0) return null
+
+  return (
+    <nav aria-label={X.previewTitulo} className="shrink-0 border-b border-black/[0.04] px-4 pb-1.5 pt-1.5 sm:px-6">
+      <ul className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+        {chips.map((c) => (
+          <li key={c.k} className="shrink-0">
+            <button
+              type="button"
+              onClick={() => onJump(c.k)}
+              aria-label={X.previewCambiar(c.text)}
+              title={X.previewCambiar(c.text)}
+              className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border border-accent/20 bg-accent/[0.07] px-2.5 py-0.5 text-[0.7rem] font-semibold text-accent transition hover:border-accent/50 hover:bg-accent/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {c.node}
+              <Pencil className="h-2.5 w-2.5 opacity-60" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
 /* ============================================================== Lang toggle */
 function LangToggle({ lang, onChange, label }: { lang: Lang; onChange: (l: Lang) => void; label: string }) {
   return (
@@ -770,34 +986,46 @@ function LangToggle({ lang, onChange, label }: { lang: Lang; onChange: (l: Lang)
 }
 
 /* ============================================================== Intro */
-function Intro({ onStart, T }: { onStart: () => void; T: Dict }) {
+function Intro({
+  onStart, T, X, lang, onPickRuta,
+}: {
+  onStart: () => void
+  T: Dict
+  X: X
+  lang: Lang
+  onPickRuta: (r: Ruta) => void
+}) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-2 text-center">
-      <motion.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-        className="mb-6 grid h-24 w-24 place-items-center rounded-3xl bg-white shadow-lg ring-1 ring-black/[0.06] sm:h-28 sm:w-28"
-      >
-        <Image
-          src="/esnatural/caldas-es-natural-logo.png"
-          alt="Caldas es Natural"
-          width={80}
-          height={80}
-          className="h-16 w-16 object-contain sm:h-20 sm:w-20"
-          priority
-        />
-      </motion.div>
-      <h1 className="max-w-[16ch] font-display text-3xl leading-tight text-ink sm:text-5xl">{T.introTitle}</h1>
-      <p className="mt-4 max-w-[46ch] text-[0.95rem] leading-relaxed text-cloud/70 sm:text-lg">{T.introSub}</p>
-      <button
-        type="button"
-        onClick={onStart}
-        className="mt-8 inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-full bg-accent px-10 py-4 text-base font-semibold text-white shadow-lg transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] sm:text-lg"
-      >
-        {T.start} <ArrowRight className="h-5 w-5" />
-      </button>
-      <p className="mt-6 text-xs text-cloud/55 sm:text-sm">{T.introTime}</p>
+    <div className="flex min-h-full flex-1 flex-col items-center px-2 text-center">
+      <div className="my-auto flex w-full flex-col items-center py-2">
+        <motion.div
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+          className="mb-5 grid h-20 w-20 place-items-center rounded-3xl bg-white shadow-lg ring-1 ring-black/[0.06] sm:h-28 sm:w-28"
+        >
+          <Image
+            src="/esnatural/caldas-es-natural-logo.png"
+            alt="Caldas es Natural"
+            width={80}
+            height={80}
+            className="h-14 w-14 object-contain sm:h-20 sm:w-20"
+            priority
+          />
+        </motion.div>
+        <h1 className="max-w-[16ch] font-display text-3xl leading-tight text-ink sm:text-5xl">{T.introTitle}</h1>
+        <p className="mt-3 max-w-[46ch] text-[0.95rem] leading-relaxed text-cloud/75 sm:text-lg">{T.introSub}</p>
+        <button
+          type="button"
+          onClick={onStart}
+          className="mt-6 inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-full bg-accent px-10 py-4 text-base font-semibold text-white shadow-lg transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] sm:text-lg"
+        >
+          {T.start} <ArrowRight className="h-5 w-5" />
+        </button>
+        <p className="mt-3 text-xs text-cloud/70 sm:text-sm">{T.introTime}</p>
+
+        <RutasStrip lang={lang} X={X} onPick={onPickRuta} />
+      </div>
     </div>
   )
 }
@@ -855,7 +1083,7 @@ function SwipeStep({
     <div className="mx-auto flex h-full w-full max-w-[380px] flex-col">
       <div className="mb-3 text-center">
         <h2 className="font-display text-2xl text-ink">{T.q1Title}</h2>
-        <p className="mt-1 text-sm text-cloud/65">{T.q1Help}</p>
+        <p className="mt-1 text-sm text-cloud/70">{T.q1Help}</p>
       </div>
 
       {/* Mazo — columna centrada de ~380px dentro de la tarjeta ancha */}
@@ -885,7 +1113,7 @@ function SwipeStep({
                 <Check className="h-7 w-7" />
               </div>
               <p className="font-display text-lg text-ink">{T.ready}</p>
-              <p className="text-sm text-cloud/65">
+              <p className="text-sm text-cloud/70">
                 {liked.length} {liked.length === 1 ? T.interesSing : T.interesPlur}
               </p>
             </div>
@@ -902,12 +1130,12 @@ function SwipeStep({
             aria-label={T.pass}
             className="grid h-16 w-16 cursor-pointer place-items-center rounded-full border border-black/10 bg-white text-cloud shadow-sm transition hover:border-rose-300 hover:text-rose-500 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
           >
-            <X className="h-7 w-7" strokeWidth={2.5} />
+            <XIcon className="h-7 w-7" strokeWidth={2.5} />
           </button>
           <div className="text-center">
             <div className="tnum font-display text-lg text-ink">
               {Math.min(i + 1, total)}
-              <span className="text-cloud/40">/{total}</span>
+              <span className="text-cloud/70">/{total}</span>
             </div>
           </div>
           <button
@@ -1041,6 +1269,7 @@ function DeckCard({
 
 /* ============================================================== Choice */
 function ChoiceStep({
+  group,
   title,
   hint,
   options,
@@ -1050,6 +1279,8 @@ function ChoiceStep({
   lang,
   compact = false,
 }: {
+  /** Nombre de la pregunta (elige la ilustración propia de cada opción). */
+  group: string
   title: string
   hint: string
   options: Opcion[]
@@ -1080,7 +1311,7 @@ function ChoiceStep({
     <div className="mx-auto flex h-full w-full max-w-[720px] flex-col">
       <div className="mb-5 text-center">
         <h2 className="font-display text-2xl text-ink sm:text-3xl">{title}</h2>
-        <p className="mt-1 text-sm text-cloud/65">{hint}</p>
+        <p className="mt-1 text-sm text-cloud/70">{hint}</p>
       </div>
 
       <motion.div
@@ -1093,6 +1324,7 @@ function ChoiceStep({
       >
         {options.map(({ id, label, icon: Icon }) => {
           const active = current === id
+          const art = hasArt(group, id)
           return (
             <motion.button
               key={id}
@@ -1111,11 +1343,11 @@ function ChoiceStep({
               }`}
             >
               <span
-                className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl transition ${
-                  active ? 'bg-white/20 text-white' : 'bg-accent/10 text-accent group-hover:bg-accent/15'
-                }`}
+                className={`grid shrink-0 place-items-center overflow-hidden rounded-xl transition ${
+                  art ? 'h-14 w-14' : 'h-12 w-12'
+                } ${active ? (art ? 'bg-white' : 'bg-white/20 text-white') : 'bg-accent/10 text-accent group-hover:bg-accent/15'}`}
               >
-                <Icon className="h-5 w-5" />
+                {art ? <OptionArt group={group} id={id} /> : <Icon className="h-5 w-5" />}
               </span>
               <span className="min-w-0 font-display text-[1.02rem] leading-tight sm:text-lg">
                 {label[lang]}
@@ -1174,7 +1406,7 @@ function DiasStep({
     <div className="mx-auto flex h-full w-full max-w-[720px] flex-col">
       <div className="mb-5 text-center">
         <h2 className="font-display text-2xl text-ink sm:text-3xl">{T.q2Title}</h2>
-        <p className="mt-1 text-sm text-cloud/65">{T.q2Hint}</p>
+        <p className="mt-1 text-sm text-cloud/70">{T.q2Hint}</p>
       </div>
 
       <motion.div
@@ -1264,29 +1496,47 @@ function DiasStep({
 /* ======================================================== Multi-select */
 function MultiSelectStep({
   T,
+  X,
+  silver,
   selected,
   onToggle,
   onContinue,
   onSurprise,
 }: {
   T: Dict
+  X: X
+  /** true si pidió traslados cortos (turismo silver): avisamos si dos municipios quedan lejos. */
+  silver: boolean
   selected: string[]
   onToggle: (id: string) => void
   onContinue: () => void
   onSurprise: () => void
 }) {
   const count = selected.length
+
+  // Par de municipios elegidos más lejano entre sí (tiempo en carro estimado, lib/territorio.ts).
+  let lejos: { a: string; b: string; min: number } | null = null
+  if (silver) {
+    for (let i = 0; i < selected.length; i++)
+      for (let j = i + 1; j < selected.length; j++) {
+        const m = traslado(selected[i]!, selected[j]!)?.min ?? 0
+        if (m > MAX_TRASLADO_CORTO_MIN && (!lejos || m > lejos.min)) lejos = { a: selected[i]!, b: selected[j]!, min: m }
+      }
+  }
+  const nombre = (id: string) => TERRITORIO_POR_SLUG[id]?.nombre ?? id
+
   return (
     <div className="mx-auto flex h-full w-full max-w-[760px] flex-col">
-      <div className="mb-4 text-center">
+      <div className="mb-3 text-center">
         <h2 className="font-display text-2xl text-ink sm:text-3xl">{T.q4Title}</h2>
-        <p className="mt-1 text-sm text-cloud/65">{T.q4Hint}</p>
+        <p className="mt-1 text-sm text-cloud/70">{T.q4Hint}</p>
+        {silver && <p className="mt-0.5 text-[0.76rem] font-medium text-[#4F2370]">{X.muniCercaSilver}</p>}
       </div>
 
       {/* Grid con scroll interno propio */}
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {MUNICIPIOS.map(({ id, label, img }) => {
+          {MUNICIPIOS.map(({ id, label, img, sub, altitud }) => {
             const active = selected.includes(id)
             return (
               <button
@@ -1294,24 +1544,30 @@ function MultiSelectStep({
                 type="button"
                 onClick={() => onToggle(id)}
                 aria-pressed={active}
-                className={`flex min-h-[56px] cursor-pointer items-center gap-2.5 rounded-2xl border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
+                className={`flex min-h-[60px] cursor-pointer items-center gap-2.5 rounded-2xl border p-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
                   active
                     ? 'border-accent bg-accent text-white shadow-md'
                     : 'border-black/[0.08] bg-white text-ink hover:border-accent/40 hover:shadow-sm'
                 }`}
               >
                 <span
-                  className={`relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg transition ${
+                  className={`relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg transition ${
                     active ? 'bg-white/20 text-white' : 'bg-accent/10 text-accent'
                   }`}
                 >
                   {img ? (
-                    <Image src={img} alt="" fill sizes="40px" className="object-cover" />
+                    <Image src={img} alt="" fill sizes="44px" className="object-cover" />
                   ) : (
                     <MapPin className="h-4 w-4" />
                   )}
                 </span>
-                <span className="flex-1 truncate font-display text-[0.95rem] leading-tight">{label}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-[0.95rem] leading-tight">{label}</span>
+                  <span className={`block truncate text-[0.66rem] leading-tight ${active ? 'text-white/85' : 'text-cloud/70'}`}>
+                    {sub ? `${sub} · ` : ''}
+                    {X.muniAltitud(altitud.toLocaleString(X.locale))}
+                  </span>
+                </span>
                 {active && <Check className="h-4 w-4 shrink-0" strokeWidth={3} />}
               </button>
             )
@@ -1321,8 +1577,14 @@ function MultiSelectStep({
 
       {/* Acciones fijas */}
       <div className="mt-3 shrink-0 space-y-2">
-        <div className="h-4 text-center text-[0.72rem] font-semibold text-accent">
+        <div className="min-h-4 text-center text-[0.74rem] font-semibold text-accent" aria-live="polite">
           {count > 0 ? T.selectedCount(count) : ''}
+          {lejos && (
+            <span className="mt-0.5 block font-medium text-[#7A4208]">
+              <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
+              {X.muniLejos(nombre(lejos.a), nombre(lejos.b), fmtMin(lejos.min))}
+            </span>
+          )}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
           <button
@@ -1347,14 +1609,36 @@ function MultiSelectStep({
 }
 
 /* ============================================================== Result
-   Llama a /api/plan con el perfil, muestra un estado de carga elegante y luego
+   Llama a /api/plan con el perfil, muestra un estado de carga con etapas y luego
    renderiza el ITINERARIO REAL (fichas del catálogo esnatural.caldas.gov.co)
-   como una FILA DE COLUMNAS POR DÍA. El contenido del catálogo llega en
-   español; la UI se traduce ES/EN. */
+   como una FILA DE COLUMNAS POR DÍA, con navegación por día, resumen del viaje,
+   sellos por módulo y —si viaja en turismo silver— marcas y justificación. El
+   contenido del catálogo llega en español; la UI se traduce ES/EN. */
 type FetchState =
   | { status: 'loading' }
   | { status: 'ok'; plan: PlanResponse }
   | { status: 'error' }
+
+/** Recalcula n y el traslado de cada día tras mover o reordenar días (datos de lib/territorio.ts). */
+function withTraslados(days: PlanDay[]): PlanDay[] {
+  return days.map((d, i) => {
+    const prev = days[i - 1]
+    const tr = prev?.slug && d.slug && prev.slug !== d.slug ? traslado(prev.slug, d.slug) : null
+    const l = d.logistica
+    return {
+      ...d,
+      n: i + 1,
+      logistica: l ? { ...l, traslado: tr && prev ? { desde: prev.municipio, min: tr.min, km: tr.km } : null } : l,
+    }
+  })
+}
+
+const swap = <T,>(arr: T[], i: number, j: number): T[] => {
+  if (i < 0 || j < 0 || i >= arr.length || j >= arr.length) return arr
+  const out = [...arr]
+  ;[out[i], out[j]] = [out[j]!, out[i]!]
+  return out
+}
 
 function Result({
   profile,
@@ -1362,21 +1646,41 @@ function Result({
   reduce,
   lang,
   T,
+  X,
 }: {
   profile: Profile
   onReset: () => void
   reduce: boolean
   lang: Lang
   T: Dict
+  X: X
 }) {
   const [state, setState] = useState<FetchState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [copied, setCopied] = useState(false)
-  /* Copia editable del plan: el usuario puede agregar / cambiar / quitar. */
+  /* Copia editable del plan: el usuario puede agregar / cambiar / quitar / reordenar. */
   const [draft, setDraft] = useState<PlanResponse | null>(null)
+  const [history, setHistory] = useState<PlanResponse[]>([])
   const [editing, setEditing] = useState(false)
+  const [ruta, setRuta] = useState<string | null>(profile.ruta)
+  const [regenN, setRegenN] = useState<number | null>(null)
+  const [regenMsg, setRegenMsg] = useState<{ n: number; text: string } | null>(null)
+  const [legend, setLegend] = useState(false)
+  // "Por qué es apto": abierto en escritorio (columna lateral); en móvil, cerrado y al final, con un acceso directo arriba.
+  const [porQueOpen, setPorQueOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
+  const [activeDay, setActiveDay] = useState(1)
+  const draftRef = useRef<PlanResponse | null>(null)
+  draftRef.current = draft
+  const editedRef = useRef(false)
+  const attemptRef = useRef(-1)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const approveRef = useRef<HTMLDivElement>(null)
 
-  const shareText = draft?.shareText ?? ''
+  const silverOn = profile.compania === 'silver'
+  const prefs: SilverPrefs | null = silverOn ? (profile.silver ?? SILVER_DEFAULT) : null
+
+  /* Texto para compartir: se arma con el plan ACTUAL (incluye las ediciones). */
+  const shareText = draft ? buildShareText(draft.days, draft.intro, lang) : ''
   const onCopy = useCallback(() => {
     if (!shareText) return
     navigator.clipboard?.writeText(shareText).then(
@@ -1388,17 +1692,44 @@ function Result({
     )
   }, [shareText])
 
-  /* -------- Mutaciones del itinerario (sobre la copia editable) -------- */
-  const mutateDay = useCallback((n: number, fn: (d: PlanDay) => PlanDay) => {
-    setDraft((prev) =>
-      prev ? { ...prev, days: prev.days.map((d) => (d.n === n ? fn(d) : d)) } : prev,
-    )
+  /* -------- Mutaciones del itinerario (con historial para deshacer) -------- */
+  const commit = useCallback((fn: (p: PlanResponse) => PlanResponse) => {
+    const prev = draftRef.current
+    if (!prev) return
+    editedRef.current = true
+    setHistory((h) => [...h.slice(-9), prev])
+    setDraft(fn(prev))
   }, [])
+  const undo = useCallback(() => {
+    setHistory((h) => {
+      const last = h[h.length - 1]
+      if (last) setDraft(last)
+      return h.slice(0, -1)
+    })
+  }, [])
+
+  const mutateDay = useCallback(
+    (n: number, fn: (d: PlanDay) => PlanDay) => {
+      commit((prev) => ({ ...prev, days: prev.days.map((d) => (d.n === n ? fn(d) : d)) }))
+    },
+    [commit],
+  )
+
+  const moveDay = useCallback(
+    (n: number, dir: -1 | 1) => {
+      commit((prev) => {
+        const i = prev.days.findIndex((d) => d.n === n)
+        return { ...prev, days: withTraslados(swap(prev.days, i, i + dir)) }
+      })
+    },
+    [commit],
+  )
 
   const dayEditor = useCallback(
     (n: number): DayEdit => ({
       removeItem: (sec, idx) =>
         mutateDay(n, (d) => ({ ...d, [sec]: (d[sec] ?? []).filter((_, i) => i !== idx) })),
+      moveItem: (sec, idx, dir) => mutateDay(n, (d) => ({ ...d, [sec]: swap(d[sec] ?? [], idx, idx + dir) })),
       addItem: (sec, it) =>
         mutateDay(n, (d) => ({
           ...d,
@@ -1421,14 +1752,60 @@ function Result({
     [mutateDay],
   )
 
+  /* "Cambiar este día": pide al motor otras fichas para ese municipio, sin repetir ninguna del plan. */
+  const regenDay = useCallback(
+    async (day: PlanDay) => {
+      const cur = draftRef.current
+      if (!cur || !day.slug || regenN != null) return
+      setRegenN(day.n)
+      setRegenMsg(null)
+      const excluir = cur.days
+        .flatMap((d) => [...d.items, ...(d.comer ?? []), ...(d.dormir ?? [])])
+        .map((i) => i.link)
+        .filter(Boolean)
+      try {
+        const res = await fetch('/api/plan', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...profile, ruta: null, lang, regen: { slug: day.slug, n: day.n, excluir } }),
+        })
+        if (!res.ok) throw new Error(String(res.status))
+        const nd = ((await res.json()) as PlanResponse).days[0]
+        if (!nd || nd.items.length === 0) {
+          setRegenMsg({ n: day.n, text: X.regenVacio })
+        } else {
+          mutateDay(day.n, (d) => ({
+            ...d,
+            items: nd.items,
+            comer: nd.comer,
+            dormir: nd.dormir,
+            opciones: nd.opciones,
+            alertas: nd.alertas,
+            narrative: null,
+            logistica: nd.logistica ? { ...nd.logistica, traslado: d.logistica?.traslado ?? null } : d.logistica,
+          }))
+        }
+      } catch {
+        setRegenMsg({ n: day.n, text: X.regenError })
+      } finally {
+        setRegenN(null)
+      }
+    },
+    [profile, lang, regenN, mutateDay, X],
+  )
+
   useEffect(() => {
+    // Si cambió el idioma después de editar, se conserva el trabajo del usuario.
+    if (editedRef.current && attemptRef.current === attempt) return
+    attemptRef.current = attempt
+    editedRef.current = false
     let alive = true
     setState({ status: 'loading' })
     const ctrl = new AbortController()
     fetch('/api/plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...profile, lang }),
+      body: JSON.stringify({ ...profile, ruta, lang }),
       signal: ctrl.signal,
     })
       .then((r) => {
@@ -1439,7 +1816,9 @@ function Result({
         if (alive) {
           setState({ status: 'ok', plan })
           setDraft(typeof structuredClone === 'function' ? structuredClone(plan) : JSON.parse(JSON.stringify(plan)))
+          setHistory([])
           setEditing(false)
+          setActiveDay(1)
         }
       })
       .catch((e) => {
@@ -1450,212 +1829,430 @@ function Result({
       ctrl.abort()
     }
     // profile es estable dentro de este paso; attempt fuerza reintento; lang
-    // re-pide para actualizar la narrativa/notas al idioma elegido.
+    // re-pide para actualizar la narrativa/notas al idioma elegido (salvo que haya ediciones).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, lang])
+
+  /* Día activo según lo que se ve en la fila horizontal (para resaltar la pestaña). */
+  const nDays = draft?.days.length ?? 0
+  useEffect(() => {
+    const row = rowRef.current
+    if (!row || nDays === 0 || typeof IntersectionObserver === 'undefined') return
+    const visibles = new Set<number>()
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const n = Number((e.target as HTMLElement).dataset.day)
+          if (e.isIntersecting) visibles.add(n)
+          else visibles.delete(n)
+        }
+        if (visibles.size) setActiveDay(Math.min(...visibles))
+      },
+      { root: row, threshold: 0.6 },
+    )
+    row.querySelectorAll('[data-day]').forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [nDays, editing])
+
+  const goDay = (n: number) => {
+    setActiveDay(n)
+    document.getElementById(`day-col-${n}`)?.scrollIntoView({
+      behavior: reduce ? 'auto' : 'smooth',
+      inline: 'start',
+      block: 'nearest',
+    })
+  }
 
   const interesLabels = INTERESES.filter((it) =>
     (draft ? draft.usedInterests : profile.intereses).includes(it.id),
   )
+  const rutaObj = ruta ? RUTA_POR_ID[ruta] : undefined
+  const fichas = draft ? draft.days.flatMap(fichasDelDia) : []
+  const res = resumenSellos(fichas)
+  const nActs = draft ? draft.days.reduce((a, d) => a + d.items.length, 0) : 0
+  const nMunis = draft ? new Set(draft.days.map((d) => d.slug ?? d.municipio)).size : 0
+
+  const pill = 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold'
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Encabezado compacto */}
-      <div className="mb-3 shrink-0 text-center">
-        <div className="flex items-center justify-center gap-2">
-          <motion.span
-            initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 16 }}
-            className="grid h-9 w-9 place-items-center rounded-full bg-accent text-white shadow-md"
-          >
-            <MapPin className="h-4.5 w-4.5" strokeWidth={2.4} />
-          </motion.span>
-          <h2 className="font-display text-xl text-ink sm:text-2xl">{T.itTitle}</h2>
-        </div>
-        <p className="mx-auto mt-1 max-w-[52ch] text-[0.78rem] leading-snug text-cloud/65">
-          {T.itSub(profile.dias != null ? String(profile.dias) : '—')}
-        </p>
-        {state.status === 'ok' && interesLabels.length > 0 && (
-          <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-            {interesLabels.map((it) => {
-              const Ic = it.icon
-              return (
-                <span
-                  key={it.id}
-                  className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 text-[0.68rem] font-semibold text-accent"
-                >
-                  <Ic className="h-3 w-3" /> {it.label[lang]}
-                </span>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Cuerpo: columnas por día + mapa + acciones (scroll vertical mínimo) */}
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-        {state.status === 'loading' && <ItinerarySkeleton reduce={reduce} label={T.loading} />}
-
-        {state.status === 'error' && (
-          <div className="grid h-full place-items-center text-center">
-            <div>
-              <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-rose-100 text-rose-500">
-                <AlertTriangle className="h-7 w-7" />
-              </div>
-              <p className="font-display text-lg text-ink">{T.errTitle}</p>
-              <p className="mx-auto mt-1 max-w-[38ch] text-[0.82rem] text-cloud/65">{T.errBody}</p>
-              <button
-                type="button"
-                onClick={() => setAttempt((a) => a + 1)}
-                className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
-              >
-                <RotateCcw className="h-4 w-4" /> {T.retry}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {state.status === 'ok' && draft && (
-          <div className="space-y-3 pb-1">
-            {draft.intro && (
-              <p className="rounded-xl bg-accent/[0.05] px-3.5 py-2.5 text-[0.84rem] leading-snug text-ink/80">
-                {draft.intro}
-              </p>
-            )}
-
-            {draft.impacto && <ImpactoPanel impacto={draft.impacto} T={T} />}
-
-            {/* Barra de edición del itinerario */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/15 bg-white px-3 py-2">
-              <p className="text-[0.74rem] leading-snug text-cloud/70">
-                {editing ? T.editHint : T.approveSub}
-              </p>
-              <button
-                type="button"
-                onClick={() => setEditing((v) => !v)}
-                className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.78rem] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
-                  editing
-                    ? 'bg-accent text-white hover:bg-accent-hover'
-                    : 'border border-accent/30 bg-white text-accent hover:bg-accent/[0.06]'
-                }`}
-              >
-                {editing ? <Check className="h-4 w-4" strokeWidth={3} /> : <Pencil className="h-4 w-4" />}
-                {editing ? T.editDone : T.editItinerary}
-              </button>
-            </div>
-
-            <a
-              href="/confianza"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between gap-2 rounded-xl border border-accent/20 bg-accent/[0.04] px-3 py-2 text-[0.76rem] font-semibold text-accent transition hover:bg-accent/[0.08]"
+    <LeyendaProvider open={() => setLegend(true)}>
+      <div className="flex h-full min-h-0 flex-col">
+        {/* Encabezado compacto + resumen fijo del viaje */}
+        <div className="mb-2 shrink-0 text-center">
+          <div className="flex items-center justify-center gap-2">
+            <motion.span
+              initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+              className="hidden h-9 w-9 place-items-center rounded-full bg-accent text-white shadow-md sm:grid"
             >
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4" /> {T.sellosLink}
-              </span>
-              <span className="text-[0.7rem] font-medium text-cloud/60">{T.sellosHint} →</span>
-            </a>
-
-            {/* Fila horizontal de columnas por día */}
-            <div className="relative">
-              <div
-                className={`flex snap-x gap-3 overflow-x-auto overflow-y-hidden pb-2 ${
-                  editing ? 'h-[min(72vh,680px)]' : 'h-[min(58vh,520px)]'
-                }`}
-              >
-                {draft.days.map((day, di) => (
-                  <DayColumn
-                    key={day.n}
-                    day={day}
-                    index={di}
-                    reduce={reduce}
-                    T={T}
-                    edit={editing ? dayEditor(day.n) : null}
-                  />
-                ))}
-              </div>
-              {draft.days.length > 2 && (
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute bottom-2 right-0 top-0 w-12 bg-gradient-to-l from-[#FBFAF6] to-transparent"
-                />
+              <MapPin className="h-4.5 w-4.5" strokeWidth={2.4} />
+            </motion.span>
+            <h2 className="font-display text-lg text-ink sm:text-2xl">{T.itTitle}</h2>
+          </div>
+          {state.status === 'ok' && draft ? (
+            <ul className="mx-auto mt-1.5 flex max-w-[860px] flex-wrap items-center justify-center gap-1.5" aria-label={T.itTitle}>
+              <li className={`${pill} bg-black/[0.05] text-ink`}><CalendarDays className="h-3 w-3" aria-hidden />{X.resumenDias(draft.days.length)}</li>
+              <li className={`${pill} bg-black/[0.05] text-ink`}><MapPin className="h-3 w-3" aria-hidden />{X.resumenMunis(nMunis)}</li>
+              <li className={`${pill} bg-black/[0.05] text-ink`}><Compass className="h-3 w-3" aria-hidden />{X.resumenActs(nActs)}</li>
+              {silverOn && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPorQueOpen(true)
+                      requestAnimationFrame(() => document.getElementById('silver-panel')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }))
+                    }}
+                    title={X.porQueTitulo}
+                    className={`${pill} min-h-[26px] cursor-pointer bg-[#8A3FC0]/12 text-[#4F2370] transition hover:bg-[#8A3FC0]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                  >
+                    <Sofa className="h-3 w-3" aria-hidden />{X.silverChip}
+                  </button>
+                </li>
               )}
-            </div>
+              {rutaObj && (
+                <li className={`${pill} bg-sun/25 text-[#5C4600]`}>
+                  <RouteIcon className="h-3 w-3" aria-hidden />
+                  {X.rutaChip(rutaObj.nombre[lang])}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRuta(null)
+                      setAttempt((a) => a + 1)
+                    }}
+                    aria-label={X.rutaQuitar}
+                    title={X.rutaQuitar}
+                    className="ml-0.5 grid h-5 w-5 cursor-pointer place-items-center rounded-full hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <XIcon className="h-3 w-3" />
+                  </button>
+                </li>
+              )}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setLegend(true)}
+                  className={`${pill} min-h-[26px] cursor-pointer bg-accent/10 text-accent transition hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                >
+                  <ShieldCheck className="h-3 w-3" aria-hidden />{X.resumenSelloBoton(res.verificados)}
+                </button>
+              </li>
+              {interesLabels.map((it) => {
+                const Ic = it.icon
+                return (
+                  <li key={it.id} className={`${pill} bg-accent/[0.08] text-accent`} title={it.label[lang]}>
+                    <Ic className="h-3 w-3" aria-hidden />
+                    <span className="sr-only sm:not-sr-only">{it.label[lang]}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="mx-auto mt-1 max-w-[52ch] text-[0.78rem] leading-snug text-cloud/70">
+              {T.itSub(profile.dias != null ? String(profile.dias) : '—')}
+            </p>
+          )}
+        </div>
 
-            {draft.days.length > 2 && (
-              <p className="flex items-center justify-center gap-1 text-[0.7rem] font-medium text-cloud/50">
-                {T.swipeDays} <ChevronRight className="h-3.5 w-3.5" />
-              </p>
-            )}
+        {/* Cuerpo: columnas por día + mapa + acciones */}
+        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+          {state.status === 'loading' && (
+            <CargandoPanel reduce={reduce} X={X} lang={lang} intereses={profile.intereses} silver={silverOn} label={T.loading} />
+          )}
 
-            {draft.note && (
-              <p className="rounded-xl border border-accent/15 bg-accent/[0.05] px-3 py-2 text-[0.76rem] leading-snug text-cloud/70">
-                {draft.note}
-              </p>
-            )}
-
-            {/* Mapa de la ruta, a todo el ancho */}
-            {draft.mapsEmbedUrl && (
-              <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white">
-                <div className="flex items-center justify-between gap-2 bg-accent/[0.05] px-3.5 py-2">
-                  <p className="flex items-center gap-1.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-accent/75">
-                    <Map className="h-3.5 w-3.5" /> {T.mapTitle}
-                  </p>
-                  <p className="truncate text-[0.66rem] text-cloud/55">{T.mapHint}</p>
+          {state.status === 'error' && (
+            <div className="grid h-full place-items-center text-center">
+              <div>
+                <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-rose-100 text-rose-500">
+                  <AlertTriangle className="h-7 w-7" />
                 </div>
-                <iframe
-                  src={draft.mapsEmbedUrl}
-                  title={T.mapTitle}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="block h-56 w-full border-0 sm:h-72"
-                />
+                <p className="font-display text-lg text-ink">{T.errTitle}</p>
+                <p className="mx-auto mt-1 max-w-[38ch] text-[0.82rem] text-cloud/70">{T.errBody}</p>
+                <button
+                  type="button"
+                  onClick={() => setAttempt((a) => a + 1)}
+                  className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+                >
+                  <RotateCcw className="h-4 w-4" /> {T.retry}
+                </button>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Acciones del plan */}
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(draft.shareText)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-3 py-2.5 text-[0.82rem] font-semibold text-white shadow-sm transition hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
-              >
-                <Share2 className="h-4 w-4" /> {T.share}
-              </a>
+          {state.status === 'ok' && draft && (
+            <div className="flex flex-col gap-3 pb-1 lg:grid lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start lg:gap-4">
+             {/* Columna lateral (escritorio) / bloque inicial (móvil): resumen, silver, sellos, impacto */}
+             <aside id="resumen-plan" className="order-2 space-y-3 lg:order-1 lg:sticky lg:top-0 lg:max-h-[74vh] lg:overflow-y-auto lg:pr-1">
+              {draft.intro && (
+                <p className="rounded-xl bg-accent/[0.05] px-3.5 py-2.5 text-[0.88rem] leading-snug text-ink/85">
+                  {draft.intro}
+                </p>
+              )}
+
+              {/* Turismo silver: por qué este plan es apto */}
+              {prefs && <SilverPorQue plan={draft} prefs={prefs} X={X} lang={lang} open={porQueOpen} onToggle={() => setPorQueOpen((v) => !v)} />}
+
+              {/* Sellos: resumen honesto del plan + leyenda */}
+              <section className="rounded-xl border border-accent/20 bg-accent/[0.04] px-3.5 py-2.5" aria-label={T.sellosLink}>
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent">
+                    <ShieldCheck className="h-4 w-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <ResumenSellosLinea res={res} X={X} />
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.74rem] font-semibold">
+                      <a href="/confianza" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent underline underline-offset-2 hover:text-accent-hover">
+                        {T.sellosLink} <ExternalLink className="h-3 w-3" aria-hidden />
+                      </a>
+                      <a href="/verificar/DEMO-FINCA" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent underline underline-offset-2 hover:text-accent-hover">
+                        {X.leyendaEjemplo} <ExternalLink className="h-3 w-3" aria-hidden />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {draft.impacto && <ImpactoPanel impacto={draft.impacto} T={T} />}
+
+              {draft.note && (
+                <p className="rounded-xl border border-accent/15 bg-accent/[0.05] px-3 py-2 text-[0.8rem] leading-snug text-cloud/80">
+                  {draft.note}
+                </p>
+              )}
+              {draft.avisosSilver?.includes('movilidad-relajada') && prefs && (
+                <p className="flex items-start gap-1.5 rounded-xl border border-[#E8871E]/30 bg-[#E8871E]/[0.08] px-3 py-2 text-[0.78rem] leading-snug text-[#6B3A08]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {X.avisoMovRelajada}
+                </p>
+              )}
+              {draft.avisosSilver?.includes('traslado-largo') && (
+                <p className="flex items-start gap-1.5 rounded-xl border border-[#E8871E]/30 bg-[#E8871E]/[0.08] px-3 py-2 text-[0.78rem] leading-snug text-[#6B3A08]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {X.avisoTrasladoLargo(MAX_TRASLADO_CORTO_MIN)}
+                </p>
+              )}
+             </aside>
+
+             <div className="order-1 min-w-0 space-y-3 lg:order-2">
+              {editing && (
+                <p className="rounded-xl border border-accent/25 bg-white px-3 py-2 text-[0.78rem] leading-snug text-cloud/80" role="status">
+                  <Pencil className="mr-1 inline h-3.5 w-3.5 text-accent" aria-hidden /> {T.editHintCambios}
+                </p>
+              )}
+
+              {/* Navegación por día */}
+              {draft.days.length > 1 && (
+                <nav aria-label={X.navDias} className="sticky top-0 z-10 -mx-1 bg-[#FBFAF6]/95 px-1 py-1 backdrop-blur">
+                  <ul className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+                    {draft.days.map((d) => {
+                      const on = activeDay === d.n
+                      return (
+                        <li key={d.n} className="shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => goDay(d.n)}
+                            aria-current={on ? 'true' : undefined}
+                            className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[0.78rem] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                              on ? 'border-accent bg-accent text-white shadow-sm' : 'border-black/[0.1] bg-white text-ink hover:border-accent/40'
+                            }`}
+                          >
+                            {X.navDiaCorto(d.n, d.municipio)}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </nav>
+              )}
+
+              {/* Fila horizontal de columnas por día */}
+              <div className="relative">
+                <div
+                  ref={rowRef}
+                  className={`flex snap-x gap-3 overflow-x-auto overflow-y-hidden pb-2 ${
+                    editing ? 'lg:h-[min(74vh,720px)]' : 'lg:h-[min(66vh,620px)]'
+                  }`}
+                >
+                  {draft.days.map((day, di) => (
+                    <DayColumn
+                      key={`${day.n}-${day.municipio}`}
+                      day={day}
+                      index={di}
+                      total={draft.days.length}
+                      reduce={reduce}
+                      T={T}
+                      X={X}
+                      lang={lang}
+                      silver={prefs}
+                      intereses={draft.usedInterests}
+                      edit={editing ? dayEditor(day.n) : null}
+                      regenerating={regenN === day.n}
+                      regenMsg={regenMsg?.n === day.n ? regenMsg.text : null}
+                      onRegen={() => regenDay(day)}
+                      onMove={(dir) => moveDay(day.n, dir)}
+                    />
+                  ))}
+                </div>
+                {draft.days.length > 2 && (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute bottom-2 right-0 top-0 w-12 bg-gradient-to-l from-[#FBFAF6] to-transparent"
+                  />
+                )}
+              </div>
+
+              {draft.days.length > 2 && (
+                <p className="flex items-center justify-center gap-1 text-[0.72rem] font-medium text-cloud/70">
+                  {T.swipeDays} <ChevronRight className="h-3.5 w-3.5" />
+                </p>
+              )}
+
+              {/* Mapa de la ruta, a todo el ancho */}
+              {draft.mapsEmbedUrl && (
+                <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white">
+                  <div className="flex items-center justify-between gap-2 bg-accent/[0.05] px-3.5 py-2">
+                    <p className="flex items-center gap-1.5 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-accent">
+                      <Map className="h-3.5 w-3.5" /> {T.mapTitle}
+                    </p>
+                    <p className="truncate text-[0.7rem] text-cloud/70">{T.mapHint}</p>
+                  </div>
+                  <iframe
+                    src={draft.mapsEmbedUrl}
+                    title={T.mapTitle}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="block h-56 w-full border-0 sm:h-72"
+                  />
+                </div>
+              )}
+
+              {/* Acciones del plan */}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#1B7F43] px-3 py-2.5 text-[0.85rem] font-semibold text-white shadow-sm transition hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B7F43] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+                >
+                  <Share2 className="h-4 w-4" /> {T.share}
+                </a>
+                <button
+                  type="button"
+                  onClick={onCopy}
+                  aria-label={T.copy}
+                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-accent/30 bg-white px-4 py-2.5 text-[0.85rem] font-semibold text-accent transition hover:border-accent/60 hover:bg-accent/[0.05] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+                >
+                  {copied ? <Check className="h-4 w-4" strokeWidth={3} /> : <Copy className="h-4 w-4" />}
+                  {copied ? T.copied : T.copy}
+                </button>
+                <a
+                  href={draft.mapsAllUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-3 py-2.5 text-[0.85rem] font-semibold text-cloud/85 transition hover:border-accent/40 hover:text-accent active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+                >
+                  <Map className="h-4 w-4" /> {T.mapsAll}
+                </a>
+              </div>
+
+              {/* Aprobar y recibir por correo (con calendario opcional) */}
+              <div ref={approveRef} id="aprobar" className="scroll-mt-2">
+                <EmailPanel plan={{ ...draft, shareText }} lang={lang} T={T} />
+              </div>
+
               <button
                 type="button"
-                onClick={onCopy}
-                aria-label={T.copy}
-                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-accent/30 bg-white px-4 py-2.5 text-[0.82rem] font-semibold text-accent transition hover:border-accent/60 hover:bg-accent/[0.05] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+                onClick={onReset}
+                className="mx-auto mt-1 inline-flex min-h-[44px] w-full max-w-[420px] cursor-pointer items-center justify-center gap-2 rounded-full border border-accent/30 bg-white px-6 py-3 text-base font-semibold text-accent transition hover:bg-accent/[0.05] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
               >
-                {copied ? <Check className="h-4 w-4" strokeWidth={3} /> : <Copy className="h-4 w-4" />}
-                {copied ? T.copied : T.copy}
+                <RotateCcw className="h-4 w-4" /> {T.startOver}
               </button>
-              <a
-                href={draft.mapsAllUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-3 py-2.5 text-[0.82rem] font-semibold text-cloud/80 transition hover:border-accent/40 hover:text-accent active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
-              >
-                <Map className="h-4 w-4" /> {T.mapsAll}
-              </a>
+             </div>
             </div>
+          )}
+        </div>
 
-            {/* Aprobar y recibir por correo (con calendario opcional) */}
-            <EmailPanel plan={draft} lang={lang} T={T} />
-
+        {/* Barra de acciones fija: editar / deshacer / aprobar */}
+        {state.status === 'ok' && draft && (
+          <div className="mt-2 flex shrink-0 items-center gap-2 border-t border-black/[0.06] pt-2">
             <button
               type="button"
-              onClick={onReset}
-              className="mx-auto mt-1 inline-flex min-h-[44px] w-full max-w-[420px] cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-base font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+              onClick={() => setEditing((v) => !v)}
+              aria-pressed={editing}
+              className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[0.84rem] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
+                editing ? 'bg-accent text-white hover:bg-accent-hover' : 'border border-accent/30 bg-white text-accent hover:bg-accent/[0.06]'
+              }`}
             >
-              <RotateCcw className="h-4 w-4" /> {T.startOver}
+              {editing ? <Check className="h-4 w-4" strokeWidth={3} /> : <Pencil className="h-4 w-4" />}
+              {editing ? T.editDone : T.editItinerary}
+            </button>
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={undo}
+                aria-label={X.deshacer}
+                title={X.deshacer}
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-black/[0.1] bg-white px-3 text-[0.84rem] font-semibold text-ink transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Undo2 className="h-4 w-4" /> <span className="hidden sm:inline">{X.deshacer}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => approveRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })}
+              className="ml-auto inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent px-5 py-2 text-[0.88rem] font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+            >
+              <Mail className="h-4 w-4 shrink-0" /> <span className="truncate max-sm:hidden">{X.aprobar}</span><span className="sm:hidden">{X.aprobarCorto}</span>
             </button>
           </div>
         )}
+
+        <SellosLeyenda open={legend} onClose={() => setLegend(false)} res={res} X={X} lang={lang} />
       </div>
+    </LeyendaProvider>
+  )
+}
+
+/* Estado de carga: etapas con barra de progreso y un consejo útil mientras llega el plan. */
+function CargandoPanel({
+  reduce, X, lang, intereses, silver, label,
+}: {
+  reduce: boolean
+  X: X
+  lang: Lang
+  intereses: string[]
+  silver: boolean
+  label: string
+}) {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI((v) => v + 1), 1500)
+    return () => clearInterval(id)
+  }, [])
+  const tips = consejosCarga(intereses, silver)
+  const stage = Math.min(i, X.cargaEtapas.length - 1)
+  const tip = tips[Math.floor(i / 3) % tips.length]!
+  return (
+    <div className="space-y-3">
+      <div role="status" className="mx-auto max-w-[560px] rounded-2xl border border-accent/20 bg-white px-4 py-3 text-center">
+        <p className="flex items-center justify-center gap-2 text-[0.9rem] font-semibold text-accent">
+          <Loader2 className={`h-4 w-4 ${reduce ? '' : 'animate-spin'}`} aria-hidden /> {X.cargaEtapas[stage]}
+        </p>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[0.08]" aria-hidden>
+          <motion.div
+            className="h-full rounded-full bg-accent"
+            initial={false}
+            animate={{ width: `${((stage + 1) / X.cargaEtapas.length) * 92}%` }}
+            transition={{ duration: 0.6, ease: EASE_OUT }}
+          />
+        </div>
+        <p className="mt-2.5 flex items-start justify-center gap-1.5 text-left text-[0.8rem] leading-snug text-cloud/80">
+          <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B38600]" aria-hidden />
+          <span>
+            <span className="font-semibold text-ink">{X.cargaConsejo}:</span> {tip[lang]}{' '}
+            <span className="text-[0.68rem] italic text-cloud/70">({X.consejoRotulo})</span>
+          </span>
+        </p>
+      </div>
+      <ItinerarySkeleton reduce={reduce} label={label} />
     </div>
   )
 }
@@ -1664,22 +2261,47 @@ function Result({
 function DayColumn({
   day,
   index,
+  total,
   reduce,
   T,
+  X,
+  lang,
+  silver,
+  intereses,
   edit,
+  regenerating,
+  regenMsg,
+  onRegen,
+  onMove,
 }: {
   day: PlanDay
   index: number
+  total: number
   reduce: boolean
   T: Dict
+  X: X
+  lang: Lang
+  silver: SilverPrefs | null
+  intereses: string[]
   edit: DayEdit | null
+  regenerating: boolean
+  regenMsg: string | null
+  onRegen: () => void
+  onMove: (dir: -1 | 1) => void
 }) {
+  const tip = consejoDia({ intereses, silver: !!silver, index })
+  const resDia = resumenSellos(fichasDelDia(day))
+  const iconBtn =
+    'grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.1] bg-white text-cloud transition hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
   return (
     <motion.article
+      id={`day-col-${day.n}`}
+      data-day={day.n}
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: reduce ? 0 : index * 0.06, ease: EASE_OUT }}
-      className={`flex h-full w-[85vw] max-w-[340px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border bg-white shadow-sm sm:w-[320px] ${
+      aria-label={`${T.dayLabel} ${day.n}: ${day.municipio}`}
+      className={`flex w-[88vw] max-w-[350px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border bg-white shadow-sm sm:w-[330px] lg:h-full ${
         edit ? 'border-accent/40 ring-1 ring-accent/20' : 'border-black/[0.07]'
       }`}
     >
@@ -1689,16 +2311,38 @@ function DayColumn({
           <span className="tnum grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent font-display text-lg font-bold leading-none text-white">
             {day.n}
           </span>
-          <div className="min-w-0">
-            <p className="text-[0.56rem] font-bold uppercase tracking-[0.16em] text-cloud/55">
+          <div className="min-w-0 flex-1">
+            <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-cloud/70">
               {T.dayLabel} {day.n}
             </p>
             <h3 className="truncate font-display text-[1.05rem] leading-tight text-ink">{day.municipio}</h3>
           </div>
+          {edit && (
+            <>
+              <button type="button" onClick={() => onMove(-1)} disabled={index === 0} aria-label={`${X.moverIzq}: ${day.municipio}`} title={X.moverIzq} className={iconBtn}>
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => onMove(1)} disabled={index === total - 1} aria-label={`${X.moverDer}: ${day.municipio}`} title={X.moverDer} className={iconBtn}>
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </>
+          )}
+          {day.slug && (
+            <button
+              type="button"
+              onClick={onRegen}
+              disabled={regenerating}
+              aria-label={`${X.regenerar}: ${day.municipio}`}
+              title={X.regenerar}
+              className={iconBtn}
+            >
+              <RefreshCw className={`h-4 w-4 ${regenerating ? 'animate-spin' : ''}`} />
+            </button>
+          )}
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {day.subregion && (
-            <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[0.64rem] font-semibold text-accent ring-1 ring-accent/20">
+            <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[0.68rem] font-semibold text-accent ring-1 ring-accent/20">
               <MapPin className="h-3 w-3 shrink-0" aria-hidden />
               <span className="truncate" title={day.subregion}>
                 <span className="sr-only">{T.regionLabel}: </span>
@@ -1707,14 +2351,23 @@ function DayColumn({
             </span>
           )}
           {day.impacto && day.impacto.comerciosAfectados > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-magenta/[0.08] px-2.5 py-0.5 text-[0.64rem] font-semibold text-magenta ring-1 ring-magenta/20">
+            <span className="inline-flex items-center gap-1 rounded-full bg-magenta/[0.08] px-2.5 py-0.5 text-[0.68rem] font-semibold text-[#A3125F] ring-1 ring-magenta/20">
               <HeartHandshake className="h-3 w-3 shrink-0" aria-hidden />
               {T.dayAfectados(day.impacto.comerciosAfectados)}
               {day.impacto.indice != null && <span className="opacity-70"> · {day.impacto.indice}</span>}
             </span>
           )}
         </div>
+        {regenerating && (
+          <p role="status" className="mt-1.5 text-[0.72rem] font-medium text-accent">{X.regenerando}</p>
+        )}
+        {regenMsg && <p role="alert" className="mt-1.5 text-[0.72rem] font-medium text-[#7A4208]">{regenMsg}</p>}
       </header>
+
+      {/* Cuerpo con scroll propio: la fila de columnas queda siempre alineada */}
+      <div className="min-h-0 flex-1 lg:overflow-y-auto">
+      {/* Logística con fuente: traslado, altitud, cercanía */}
+      <DayLogistica day={day} X={X} silver={!!silver} />
 
       {/* Avisos de seguridad con fuente (p. ej. volcán Nevado del Ruiz, SGC) */}
       {day.alertas && day.alertas.length > 0 && (
@@ -1722,7 +2375,7 @@ function DayColumn({
           {day.alertas.map((a) => (
             <div key={a.titulo} className="flex items-start gap-2">
               <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A5510]" aria-hidden />
-              <p className="text-[0.7rem] leading-snug text-[#6B3A08]">
+              <p className="text-[0.72rem] leading-snug text-[#6B3A08]">
                 <span className="font-bold">{a.titulo}.</span> {a.texto}{' '}
                 <a
                   href={a.url}
@@ -1732,27 +2385,43 @@ function DayColumn({
                 >
                   {T.alertaFuente}: SGC · {a.fecha}
                 </a>{' '}
-                <span className="opacity-70">({a.enVivo ? T.alertaEnVivo : T.alertaRespaldo})</span>
+                <span className="opacity-80">({a.enVivo ? T.alertaEnVivo : T.alertaRespaldo})</span>
               </p>
             </div>
           ))}
         </div>
       )}
 
-      {/* Cuerpo con scroll propio: la fila de columnas queda siempre alineada */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
         {day.narrative && (
-          <p className="px-3.5 pb-1 pt-2.5 text-[0.76rem] leading-snug text-cloud/70">{day.narrative}</p>
+          <p className="px-3.5 pb-1 pt-2.5 text-[0.8rem] leading-snug text-cloud/80">{day.narrative}</p>
         )}
 
         <ColSection icon={Compass} title={T.activitiesTitle} tone="green">
           {day.items.length === 0 && !edit ? (
-            <p className="px-3.5 py-2.5 text-[0.78rem] text-cloud/60">{T.emptyDay}</p>
+            <div className="px-3.5 py-3 text-center">
+              <p className="font-display text-[0.95rem] text-ink">{X.vacioTitulo}</p>
+              <p className="mt-1 text-[0.78rem] leading-snug text-cloud/75">{X.vacioTexto}</p>
+              {day.slug && (
+                <button
+                  type="button"
+                  onClick={onRegen}
+                  disabled={regenerating}
+                  className="mt-2 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-accent/30 bg-white px-4 py-1.5 text-[0.78rem] font-semibold text-accent transition hover:bg-accent/[0.06] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> {X.regenerar}
+                </button>
+              )}
+            </div>
           ) : (
             <ItemRows
               items={day.items}
               T={T}
+              X={X}
+              lang={lang}
+              silverMarks={!!silver}
+              pausaDespuesDe={silver?.pausas && day.items.length >= 2 ? 0 : undefined}
               onRemove={edit ? (i) => edit.removeItem('items', i) : undefined}
+              onMove={edit ? (i, dir) => edit.moveItem('items', i, dir) : undefined}
             />
           )}
           {edit && (
@@ -1764,6 +2433,18 @@ function DayColumn({
             />
           )}
         </ColSection>
+
+        {/* Consejo editorial de Adisoft (sugerencia, no dato verificado) */}
+        {tip && (
+          <div className="mx-3 my-2 flex gap-2 rounded-xl bg-sun/[0.14] px-2.5 py-2">
+            <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6A00]" aria-hidden />
+            <p className="text-[0.74rem] leading-snug text-[#4F3C00]">
+              <span className="font-bold">{X.consejoDia}</span>{' '}
+              <span className="text-[0.64rem] italic text-[#6B5000]">({X.sugerencia})</span>
+              <span className="block">{tip[lang]}</span>
+            </p>
+          </div>
+        )}
 
         {/* Plato típico del municipio (dato curado, imagen de referencia) */}
         {day.plato && (
@@ -1782,9 +2463,9 @@ function DayColumn({
               )}
               <div className="min-w-0">
                 <p className="font-display text-[0.92rem] leading-tight text-ink">{day.plato.plato}</p>
-                <p className="mt-0.5 text-[0.74rem] leading-snug text-cloud/70">{day.plato.nota}</p>
+                <p className="mt-0.5 text-[0.76rem] leading-snug text-cloud/75">{day.plato.nota}</p>
                 {day.plato.foto && (
-                  <p className="mt-1 text-[0.6rem] italic text-cloud/45">{T.dishPhotoRef}</p>
+                  <p className="mt-1 text-[0.66rem] italic text-cloud/70">{T.dishPhotoRef}</p>
                 )}
               </div>
             </div>
@@ -1797,7 +2478,10 @@ function DayColumn({
             <ItemRows
               items={day.comer ?? []}
               T={T}
+              X={X}
+              lang={lang}
               onRemove={edit ? (i) => edit.removeItem('comer', i) : undefined}
+              onMove={edit ? (i, dir) => edit.moveItem('comer', i, dir) : undefined}
             />
             {edit && (
               <AddPanel
@@ -1814,7 +2498,10 @@ function DayColumn({
             <ItemRows
               items={day.dormir ?? []}
               T={T}
+              X={X}
+              lang={lang}
               onRemove={edit ? (i) => edit.removeItem('dormir', i) : undefined}
+              onMove={edit ? (i, dir) => edit.moveItem('dormir', i, dir) : undefined}
             />
             {edit && (
               <AddPanel
@@ -1833,15 +2520,22 @@ function DayColumn({
             operadores={day.operadores ?? []}
             opciones={day.opciones?.operadores ?? []}
             T={T}
+            X={X}
+            lang={lang}
             edit={edit}
           />
         )}
 
         {/* Directorio "Es natural ayudar a Caldas" (comercios del sismo) */}
         {day.comercios && day.comercios.length > 0 && (
-          <SismoBlock comercios={day.comercios} T={T} />
+          <SismoBlock comercios={day.comercios} T={T} X={X} lang={lang} />
         )}
       </div>
+
+      {/* Resumen de sellos del día (siempre visible, con los números reales) */}
+      <footer className="shrink-0 border-t border-black/[0.06] bg-black/[0.025] px-3.5 py-1.5">
+        <ResumenSellosLinea res={resDia} X={X} compact />
+      </footer>
     </motion.article>
   )
 }
@@ -1917,7 +2611,7 @@ function AddPanel({
       {open === 'catalogo' && (
         <div className="mt-2 space-y-1">
           {options.length === 0 ? (
-            <p className="px-1 py-1 text-[0.7rem] text-cloud/60">{T.noMoreOptions}</p>
+            <p className="px-1 py-1 text-[0.7rem] text-cloud/70">{T.noMoreOptions}</p>
           ) : (
             options.map((o, i) => (
               <button
@@ -1929,7 +2623,7 @@ function AddPanel({
                 <Plus className="mt-[2px] h-3.5 w-3.5 shrink-0 text-accent" />
                 <span className="min-w-0">
                   <span className="block truncate text-[0.78rem] font-semibold text-ink">{o.title}</span>
-                  <span className="block truncate text-[0.66rem] text-cloud/60">
+                  <span className="block truncate text-[0.66rem] text-cloud/70">
                     {o.tipo}
                     {o.lugar ? ` · ${o.lugar}` : ''}
                   </span>
@@ -1982,33 +2676,19 @@ function AddPanel({
 
 /* Operadores de turismo del municipio afectados por el sismo (directorio público).
    Se muestran dentro de la columna del día — en la misma línea del itinerario. */
-/** Estado público del sello de un prestador: "Sin verificar" o "RNT declarado". */
-function SelloChip({ sello, hint }: { sello: NonNullable<PlanItem['sello']>; hint: string }) {
-  return (
-    <a
-      href="/confianza#estado"
-      target="_blank"
-      rel="noopener noreferrer"
-      title={`${sello.detalle} ${hint}.`}
-      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.62rem] font-semibold transition hover:brightness-95 ${
-        sello.nivel === 0 ? 'bg-black/[0.05] text-cloud/60' : 'bg-sun/20 text-[#8A6A00]'
-      }`}
-    >
-      {sello.nivel === 0 ? <ShieldQuestion className="h-2.5 w-2.5" /> : <ShieldAlert className="h-2.5 w-2.5" />}
-      {sello.etiqueta}
-    </a>
-  )
-}
-
 function OperadoresSection({
   operadores,
   opciones,
   T,
+  X,
+  lang,
   edit,
 }: {
   operadores: PlanComercio[]
   opciones: PlanComercio[]
   T: Dict
+  X: X
+  lang: Lang
   edit: DayEdit | null
 }) {
   const [openAdd, setOpenAdd] = useState(false)
@@ -2023,7 +2703,7 @@ function OperadoresSection({
       <p className="px-3.5 pt-0.5 text-[0.72rem] leading-snug text-cloud/70">{T.operatorsHelp}</p>
       <ul className="space-y-1.5 px-3.5 py-2.5">
         {operadores.length === 0 && !edit && (
-          <li className="text-[0.72rem] text-cloud/55">{T.emptyDay}</li>
+          <li className="text-[0.72rem] text-cloud/70">{T.emptyDay}</li>
         )}
         {operadores.map((c, i) => {
           const Icon = iconFor(c.contacto)
@@ -2038,14 +2718,15 @@ function OperadoresSection({
                     </span>
                   )}
                 </span>
-                <span className="block truncate text-[0.7rem] text-cloud/65">
+                <span className="block truncate text-[0.7rem] text-cloud/70">
                   {c.categoria} · {c.producto}
                 </span>
-                <span className="mt-0.5 flex">
-                  <SelloChip sello={estadoPublico(c.negocio, c.producto)} hint={T.sellosHint} />
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <SelloChip sello={fichaDeComercio(c.negocio, c.producto).sello} X={X} />
+                  <ModulosDots ficha={fichaDeComercio(c.negocio, c.producto)} X={X} lang={lang} />
                 </span>
                 {c.direccion && (
-                  <span className="mt-0.5 flex items-start gap-1 text-[0.66rem] text-cloud/55">
+                  <span className="mt-0.5 flex items-start gap-1 text-[0.66rem] text-cloud/70">
                     <MapPin className="mt-[2px] h-3 w-3 shrink-0" aria-hidden /> {c.direccion}
                   </span>
                 )}
@@ -2066,7 +2747,7 @@ function OperadoresSection({
                   type="button"
                   onClick={() => edit.removeOperador(i)}
                   aria-label={`${T.removeItemLabel}: ${c.negocio}`}
-                  className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.1] bg-white text-cloud/60 transition hover:border-rose-300 hover:text-rose-500"
+                  className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.1] bg-white text-cloud/70 transition hover:border-rose-300 hover:text-rose-500"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -2088,7 +2769,7 @@ function OperadoresSection({
           {openAdd && (
             <div className="mt-2 space-y-1">
               {opciones.length === 0 ? (
-                <p className="px-1 py-1 text-[0.7rem] text-cloud/60">{T.noMoreOptions}</p>
+                <p className="px-1 py-1 text-[0.7rem] text-cloud/70">{T.noMoreOptions}</p>
               ) : (
                 opciones.map((o, i) => (
                   <button
@@ -2100,7 +2781,7 @@ function OperadoresSection({
                     <Plus className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[#6C3A8E]" />
                     <span className="min-w-0">
                       <span className="block truncate text-[0.78rem] font-semibold text-ink">{o.negocio}</span>
-                      <span className="block truncate text-[0.66rem] text-cloud/60">
+                      <span className="block truncate text-[0.66rem] text-cloud/70">
                         {o.categoria} · {o.producto}
                       </span>
                     </span>
@@ -2196,98 +2877,145 @@ function IconLink({
 function ItemRows({
   items,
   T,
+  X,
+  lang,
   onRemove,
+  onMove,
+  silverMarks = false,
+  pausaDespuesDe,
 }: {
   items: PlanItem[]
   T: Dict
+  X: X
+  lang: Lang
   onRemove?: (idx: number) => void
+  onMove?: (idx: number, dir: -1 | 1) => void
+  /** Turismo silver: muestra las marcas de ritmo, caminata y duración. */
+  silverMarks?: boolean
+  /** Índice tras el cual se muestra la "pausa sugerida" (turismo silver con pausas). */
+  pausaDespuesDe?: number
 }) {
+  const mini =
+    'grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.1] bg-white text-cloud/70 transition hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
   return (
     <ul className="divide-y divide-black/[0.05]">
       {items.map((item, i) => {
         const Icon = KIND_ICON[item.kind] ?? Sparkles
         return (
-          <li key={`${item.link || item.title}-${i}`} className="px-3 py-2.5">
-            <div className="flex gap-2.5">
-              <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent/10 text-accent">
-                {item.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" />
-                ) : (
-                  <Icon className="h-5 w-5" />
-                )}
-              </span>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start gap-1.5">
-                  <p className="line-clamp-2 flex-1 font-display text-[0.9rem] leading-snug text-ink">{item.title}</p>
-                  {onRemove && (
-                    <button
-                      type="button"
-                      onClick={() => onRemove(i)}
-                      aria-label={`${T.removeItemLabel}: ${item.title}`}
-                      className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.1] bg-white text-cloud/60 transition hover:border-rose-300 hover:text-rose-500"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+          <li key={`${item.link || item.title}-${i}`}>
+            <div className="px-3 py-2.5">
+              <div className="flex gap-2.5">
+                <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent/10 text-accent">
+                  {item.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  ) : (
+                    <Icon className="h-5 w-5" />
                   )}
-                </div>
+                </span>
 
-                <div className="mt-1 flex flex-wrap items-center gap-1">
-                  <MetaChip icon={Icon}>{item.tipo}</MetaChip>
-                  {item.origen === 'personalizado' && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent">
-                      <Pencil className="h-2.5 w-2.5" /> {T.customBadge}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start gap-1.5">
+                    <p className="line-clamp-2 flex-1 font-display text-[0.92rem] leading-snug text-ink">{item.title}</p>
+                    {onMove && (
+                      <>
+                        <button type="button" onClick={() => onMove(i, -1)} disabled={i === 0} aria-label={`${X.subir}: ${item.title}`} title={X.subir} className={mini}>
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button type="button" onClick={() => onMove(i, 1)} disabled={i === items.length - 1} aria-label={`${X.bajar}: ${item.title}`} title={X.bajar} className={mini}>
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                    {onRemove && (
+                      <button
+                        type="button"
+                        onClick={() => onRemove(i)}
+                        aria-label={`${T.removeItemLabel}: ${item.title}`}
+                        title={T.removeItemLabel}
+                        className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.1] bg-white text-cloud/70 transition hover:border-rose-300 hover:text-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    <MetaChip icon={Icon}>{item.tipo}</MetaChip>
+                    {item.deRuta && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-sun/25 px-1.5 py-0.5 text-[0.66rem] font-semibold text-[#5C4600]">
+                        <RouteIcon className="h-2.5 w-2.5" aria-hidden /> {lang === 'es' ? 'En la ruta' : 'On the route'}
+                      </span>
+                    )}
+                    {item.origen === 'personalizado' && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-1.5 py-0.5 text-[0.66rem] font-semibold text-accent">
+                        <Pencil className="h-2.5 w-2.5" /> {T.customBadge}
+                      </span>
+                    )}
+                    {item.origen === 'operador' && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#6C3A8E]/10 px-1.5 py-0.5 text-[0.66rem] font-semibold text-[#6C3A8E]">
+                        <Briefcase className="h-2.5 w-2.5" /> {T.operadorBadge}
+                      </span>
+                    )}
+                    {item.dificultad && (
+                      <MetaChip icon={Gauge} title={T.difficultyLabel}>{item.dificultad}</MetaChip>
+                    )}
+                    {item.duracion && (
+                      <MetaChip icon={Clock} title={T.durationLabel}>{item.duracion}</MetaChip>
+                    )}
+                    {item.rating != null && (
+                      <MetaChip icon={Star} title={T.ratingLabel}>{item.rating.toFixed(1)}</MetaChip>
+                    )}
+                  </div>
+
+                  {/* Marcas silver (estimadas, con su base en el tooltip) */}
+                  {silverMarks && item.silver && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      <SilverMarks item={item} X={X} />
+                    </div>
+                  )}
+
+                  {/* Sellos: estado global + un indicador por módulo con su estado real */}
+                  {item.origen !== 'personalizado' && (
+                    <div className="mt-1 flex flex-wrap items-center gap-x-1.5">
+                      <SelloChip sello={fichaDeItem(item).sello} X={X} />
+                      <ModulosDots ficha={fichaDeItem(item)} X={X} lang={lang} />
+                    </div>
+                  )}
+
+                  {/* Dónde queda — siempre presente en el contrato */}
+                  <p className="mt-1 flex items-start gap-1 text-[0.72rem] leading-snug text-cloud/75">
+                    <MapPin className="mt-[2px] h-3 w-3 shrink-0 text-accent/70" aria-hidden />
+                    <span className="truncate" title={item.lugar}>
+                      <span className="sr-only">{T.locationLabel}: </span>
+                      {item.lugar}
                     </span>
-                  )}
-                  {item.origen === 'operador' && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#6C3A8E]/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-[#6C3A8E]">
-                      <Briefcase className="h-2.5 w-2.5" /> {T.operadorBadge}
-                    </span>
-                  )}
-                  {item.sello && <SelloChip sello={item.sello} hint={T.sellosHint} />}
-                  {item.dificultad && (
-                    <MetaChip icon={Gauge} title={T.difficultyLabel}>{item.dificultad}</MetaChip>
-                  )}
-                  {item.duracion && (
-                    <MetaChip icon={Clock} title={T.durationLabel}>{item.duracion}</MetaChip>
-                  )}
-                  {item.rating != null && (
-                    <MetaChip icon={Star} title={T.ratingLabel}>{item.rating.toFixed(1)}</MetaChip>
-                  )}
-                </div>
+                  </p>
 
-                {/* Dónde queda — siempre presente en el contrato */}
-                <p className="mt-1 flex items-start gap-1 text-[0.7rem] leading-snug text-cloud/65">
-                  <MapPin className="mt-[2px] h-3 w-3 shrink-0 text-accent/70" aria-hidden />
-                  <span className="truncate" title={item.lugar}>
-                    <span className="sr-only">{T.locationLabel}: </span>
-                    {item.lugar}
-                  </span>
-                </p>
-
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {item.link && (
-                    <IconLink href={item.link} icon={ExternalLink} label={`${T.viewSheet}: ${item.title}`} />
-                  )}
-                  <IconLink href={item.mapsUrl} icon={Map} label={`${T.maps}: ${item.title}`} />
-                  {item.whatsapp && (
-                    <IconLink
-                      href={item.whatsapp}
-                      icon={MessageCircle}
-                      accent="wa"
-                      label={`${T.whatsappLabel}: ${item.title}`}
-                    />
-                  )}
-                  {item.web && (
-                    <IconLink href={item.web} icon={Globe} label={`${T.webLabel}: ${item.title}`} />
-                  )}
-                  {item.tel && (
-                    <IconLink href={`tel:${item.tel}`} icon={Phone} label={`${T.phoneLabel}: ${item.title}`} />
-                  )}
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {item.link && (
+                      <IconLink href={item.link} icon={ExternalLink} label={`${T.viewSheet}: ${item.title}`} />
+                    )}
+                    <IconLink href={item.mapsUrl} icon={Map} label={`${T.maps}: ${item.title}`} />
+                    {item.whatsapp && (
+                      <IconLink
+                        href={item.whatsapp}
+                        icon={MessageCircle}
+                        accent="wa"
+                        label={`${T.whatsappLabel}: ${item.title}`}
+                      />
+                    )}
+                    {item.web && (
+                      <IconLink href={item.web} icon={Globe} label={`${T.webLabel}: ${item.title}`} />
+                    )}
+                    {item.tel && (
+                      <IconLink href={`tel:${item.tel}`} icon={Phone} label={`${T.phoneLabel}: ${item.title}`} />
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
+            {pausaDespuesDe === i && <PausaBloque X={X} />}
           </li>
         )
       })}
@@ -2296,7 +3024,7 @@ function ItemRows({
 }
 
 /* Bloque del directorio "Es natural ayudar a Caldas": comercios locales del municipio. */
-function SismoBlock({ comercios, T }: { comercios: PlanComercio[]; T: Dict }) {
+function SismoBlock({ comercios, T, X, lang }: { comercios: PlanComercio[]; T: Dict; X: X; lang: Lang }) {
   const iconFor = (c: string) =>
     c.startsWith('tel:') ? Phone : /wa\.me|whatsapp/i.test(c) ? MessageCircle : c.includes('instagram.com') ? Store : Globe
   return (
@@ -2319,11 +3047,12 @@ function SismoBlock({ comercios, T }: { comercios: PlanComercio[]; T: Dict }) {
                     </span>
                   )}
                 </span>
-                <span className="block truncate text-[0.7rem] text-cloud/65">
+                <span className="block truncate text-[0.7rem] text-cloud/70">
                   {c.categoria} · {c.producto}
                 </span>
-                <span className="mt-0.5 flex">
-                  <SelloChip sello={estadoPublico(c.negocio, c.producto)} hint={T.sellosHint} />
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <SelloChip sello={fichaDeComercio(c.negocio, c.producto).sello} X={X} />
+                  <ModulosDots ficha={fichaDeComercio(c.negocio, c.producto)} X={X} lang={lang} />
                 </span>
               </span>
               {c.contacto && (
@@ -2377,13 +3106,13 @@ function ImpactoPanel({ impacto, T }: { impacto: PlanImpacto; T: Dict }) {
               {impacto.indicePromedio != null ? (
                 <span className="text-accent">
                   {impacto.indicePromedio}
-                  {!impacto.indiceVerificado && <span className="ml-0.5 text-[0.62rem] font-normal text-cloud/45">est.</span>}
+                  {!impacto.indiceVerificado && <span className="ml-0.5 text-[0.62rem] font-normal text-cloud/70">est.</span>}
                 </span>
               ) : (
-                <span className="text-cloud/55">{T.impactoSinDatos}</span>
+                <span className="text-cloud/70">{T.impactoSinDatos}</span>
               )}
             </span>
-            <span className="inline-flex items-center gap-1 text-cloud/55">
+            <span className="inline-flex items-center gap-1 text-cloud/70">
               <Database className="h-3 w-3" />
               {T.impactoFuentes(impacto.fuentesConectadas, impacto.fuentesTotal)}
             </span>
@@ -2492,7 +3221,7 @@ function EmailPanel({ plan, lang, T }: { plan: PlanResponse; lang: Lang; T: Dict
             setSend({ s: 'idle' })
             setEmail('')
           }}
-          className="mt-2 block w-full text-[0.74rem] font-semibold text-cloud/55 underline-offset-2 hover:underline"
+          className="mt-2 block w-full text-[0.74rem] font-semibold text-cloud/70 underline-offset-2 hover:underline"
         >
           {T.sendAnother}
         </button>
@@ -2509,7 +3238,7 @@ function EmailPanel({ plan, lang, T }: { plan: PlanResponse; lang: Lang; T: Dict
 
       <div className="mt-3 space-y-2">
         <label className="block">
-          <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/60">
+          <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/70">
             {T.emailField}
           </span>
           <input
@@ -2529,7 +3258,7 @@ function EmailPanel({ plan, lang, T }: { plan: PlanResponse; lang: Lang; T: Dict
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/60">
+          <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/70">
             {T.nameField}
           </span>
           <input
@@ -2548,13 +3277,13 @@ function EmailPanel({ plan, lang, T }: { plan: PlanResponse; lang: Lang; T: Dict
           />
           <span className="min-w-0">
             <span className="block text-[0.8rem] font-semibold text-ink">{T.hasDatesLabel}</span>
-            <span className="mt-0.5 block text-[0.7rem] leading-snug text-cloud/65">{T.datesNote}</span>
+            <span className="mt-0.5 block text-[0.7rem] leading-snug text-cloud/70">{T.datesNote}</span>
           </span>
         </label>
 
         {hasDates && (
           <label className="block">
-            <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/60">
+            <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wide text-cloud/70">
               {T.startDateField}
             </span>
             <input
@@ -2618,7 +3347,7 @@ function ItinerarySkeleton({ reduce, label }: { reduce: boolean; label: string }
     : { animate: { opacity: [0.5, 1, 0.5] }, transition: { duration: 1.4, repeat: Infinity, ease: 'easeInOut' as const } }
   return (
     <div className="space-y-3">
-      <p className="text-center text-[0.8rem] font-medium text-accent">{label}</p>
+      {label && <p className="sr-only">{label}</p>}
       <div className="flex h-[min(58vh,520px)] gap-3 overflow-hidden">
         {[0, 1, 2].map((k) => (
           <div
