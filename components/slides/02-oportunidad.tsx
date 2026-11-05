@@ -43,7 +43,7 @@ export default function Slide() {
           </motion.h2>
 
           <motion.p variants={fadeUp} className="max-w-[52ch] text-lg leading-relaxed text-cloud/70">
-            La plataforma Caldas es Natural ya reúne y clasifica la oferta turística de los 27 municipios. Lo que
+            El catálogo público de Caldas es Natural ya reúne y clasifica la oferta turística de los 27 municipios. Lo que
             hoy no ofrece es una forma de que el visitante llegue directo a lo que le interesa según su tiempo, sus
             intereses y con quién viaja.
           </motion.p>

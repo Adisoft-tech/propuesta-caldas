@@ -52,7 +52,7 @@ export default function Slide() {
         variants={fadeUp}
         className="max-w-[24ch] font-display text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[2.75rem]"
       >
-        Lo que ya <GradientText>funciona</GradientText> en el demo.
+        Lo que ya <GradientText>funciona</GradientText> en Ruta Confiable.
       </motion.h2>
 
       <motion.div variants={stagger} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-x-6 lg:gap-y-4">

@@ -86,7 +86,7 @@ export const MARCA = {
       en: 'This plan does not book or quote: confirm price and availability with each provider. Listings: public Caldas es Natural catalog (esnatural.caldas.gov.co). Safety: Colombian Geological Survey. Directory: Es natural ayudar a Caldas.',
     } satisfies Loc,
     calendario: { es: 'Mi plan en Ruta Confiable', en: 'My Ruta Confiable plan' } satisfies Loc,
-    emailFrom: 'Ruta Confiable <onboarding@resend.dev>',
+    emailFrom: 'Ruta Confiable <hello@adisoftco.com>',
   },
 } as const
 
