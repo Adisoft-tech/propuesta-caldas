@@ -34,6 +34,9 @@ export const IMAGENES = {
   termales: { src: '/imagenes/termales.jpg', titulo: 'Termales El Otoño.jpg', autor: 'Xemenendura', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Termales_El_Oto%C3%B1o.jpg' },
   frailejones: { src: '/imagenes/frailejones.jpg', titulo: 'Ladera alta llena de Fraiilejones en el Nevado del Ruiz.jpg', autor: 'Johan Andrés Toro', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Ladera_alta_llena_de_Fraiilejones_en_el_Nevado_del_Ruiz.jpg' },
   colibri: { src: '/imagenes/colibri.jpg', titulo: 'Sword-billed hummingbird (Ensifera ensifera) Caldas.jpg', autor: 'Charles J. Sharp', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Sword-billed_hummingbird_(Ensifera_ensifera)_Caldas.jpg' },
+  supia: { src: '/imagenes/supia.jpg', titulo: 'Río Cauca, Caldas..jpg (río Cauca visto desde Supía)', autor: 'Xemenendura', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:R%C3%ADo_Cauca,_Caldas..jpg' },
+  aranzazu: { src: '/imagenes/aranzazu.jpg', titulo: 'Iglesia de Nuestra Señora del Rosario, Aranzazu - desde la fuente.jpg', autor: 'XalD', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Iglesia_de_Nuestra_Se%C3%B1ora_del_Rosario,_Aranzazu_-_desde_la_fuente.jpg' },
+  filadelfia: { src: '/imagenes/filadelfia.jpg', titulo: 'Filadelfia (Caldas) - casa.jpg', autor: 'XalD', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Filadelfia_(Caldas)_-_casa.jpg' },
 } as const satisfies Record<string, Credito>
 
 export type ImagenId = keyof typeof IMAGENES
@@ -43,4 +46,5 @@ export const FOTO_MUNICIPIO: Partial<Record<string, ImagenId>> = {
   villamaria: 'villamaria', chinchina: 'chinchina', neira: 'neira',
   salamina: 'salamina', aguadas: 'aguadas', pensilvania: 'pensilvania', riosucio: 'riosucio',
   marmato: 'marmato', anserma: 'anserma', 'la-dorada': 'la-dorada',
+  supia: 'supia', aranzazu: 'aranzazu', filadelfia: 'filadelfia',
 }
