@@ -263,6 +263,9 @@ export function estadoPublico(...textos: (string | null | undefined)[]): EstadoP
 }
 
 /* ------------------------------------------------------- expedientes de demostración */
+/** Fecha de hoy (AAAA-MM-DD) en hora de Colombia: contra ella se evalúan las vigencias. */
+export const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+
 const F = '2026-11-02'
 const V = '2027-11-02'
 const A = 'Auditor demostrativo (aliado por definir)'
@@ -333,7 +336,7 @@ export const EXPEDIENTES_DEMO: Expediente[] = [
     docs: [
       { doc: 'rnt', fecha: F, vence: V, referencia: 'RNT de ejemplo' },
       { doc: 'proveedores', fecha: F, vence: V },
-      { doc: 'emergencia', fecha: F, vence: '2026-10-01' }, // vencido a propósito
+      { doc: 'emergencia', fecha: '2025-10-01', vence: '2026-10-01' }, // vencido a propósito
     ],
     declaraciones: [
       { criterio: 'so-resid', fecha: F },

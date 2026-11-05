@@ -59,7 +59,7 @@ export default function Slide() {
       </div>
 
       <motion.p variants={fadeUp} className="max-w-[80ch] text-sm leading-relaxed text-cloud/60">
-        Ser claros sobre este límite es parte de la propuesta: el visitante llega bien informado al prestador,
+        Ser claros sobre este límite es parte del diseño: el visitante llega bien informado al prestador,
         que es quien cierra la transacción.
       </motion.p>
     </SlideShell>

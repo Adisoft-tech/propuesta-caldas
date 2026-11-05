@@ -6,7 +6,7 @@ import {
 import { COMERCIOS_SISMO } from '@/lib/comercios-sismo'
 import { reactivacionTodos, NIVEL_LABEL } from '@/lib/reactivacion'
 import {
-  CRITERIOS, DOCS, EXPEDIENTES_DEMO, MODULOS, NIVELES, estadoPublico, evaluar,
+  CRITERIOS, DOCS, EXPEDIENTES_DEMO, MODULOS, NIVELES, estadoPublico, evaluar, hoyISO,
 } from '@/lib/sellos'
 import {
   FUENTES_POR_CONECTAR, NIVEL_VOLCAN_INFO, URL_BOLETINES_SGC, lecturaVolcan, operacionMunicipal,
@@ -249,7 +249,7 @@ export default async function Page() {
         >
           <div className="grid gap-3 sm:grid-cols-3">
             {EXPEDIENTES_DEMO.map((e) => {
-              const ev = evaluar(e, '2026-11-10')
+              const ev = evaluar(e, hoyISO())
               return (
                 <a
                   key={e.id}

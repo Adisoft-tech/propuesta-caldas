@@ -6,7 +6,7 @@ import { SlideShell } from '@/components/ui/SlideShell'
 import { BrandLogo, Kicker, GradientText, Chip } from '@/components/ui/primitives'
 import { fadeUp, popIn, stagger } from '@/lib/motion'
 
-const CHIPS = ['27 municipios', '10 semanas', '5 sprints', 'Demo en cada sprint']
+const CHIPS = ['27 municipios', '9 preguntas, sin registro', 'Sellos de confianza', 'Fuentes públicas citadas']
 
 export default function Slide() {
   return (
@@ -19,7 +19,7 @@ export default function Slide() {
           </motion.div>
 
           <motion.div variants={fadeUp}>
-            <Kicker>Propuesta para la Gobernación de Caldas</Kicker>
+            <Kicker>Demostración · Gobernación de Caldas</Kicker>
           </motion.div>
 
           <motion.h1
@@ -30,8 +30,8 @@ export default function Slide() {
           </motion.h1>
 
           <motion.p variants={fadeUp} className="max-w-[48ch] text-lg leading-relaxed text-cloud/70">
-            Para que cada visitante reciba recomendaciones e itinerarios personalizados sobre el
-            catálogo turístico que el departamento ya tiene publicado.
+            Cada visitante recibe un itinerario personalizado sobre el catálogo turístico que el
+            departamento ya tiene publicado, con avisos de seguridad y sellos de confianza.
           </motion.p>
 
           <motion.div variants={stagger} className="flex flex-wrap gap-2.5">
@@ -44,8 +44,7 @@ export default function Slide() {
             variants={popIn}
             className="max-w-[60ch] border-l-2 border-accent-bright/40 pl-4 text-sm leading-relaxed text-cloud/65"
           >
-            No reconstruimos ni rediseñamos la plataforma; sumamos una capa sobre el contenido que ya
-            existe en <span className="text-cloud/80">esnatural.caldas.gov.co</span>.
+            La demostración funciona sobre el contenido que ya existe en <span className="text-cloud/80">esnatural.caldas.gov.co</span>.
           </motion.p>
         </div>
 

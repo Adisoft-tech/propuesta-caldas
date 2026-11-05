@@ -4,7 +4,7 @@ import { headers } from 'next/headers'
 import QRCode from 'qrcode'
 import { FlaskConical, Fingerprint, CheckCircle2, MinusCircle, AlertTriangle } from 'lucide-react'
 import {
-  DOCS, MODULOS, NIVELES, afirmaciones, evaluar, expedienteDemo, huella, EXPEDIENTES_DEMO,
+  DOCS, MODULOS, NIVELES, afirmaciones, evaluar, expedienteDemo, hoyISO, huella, EXPEDIENTES_DEMO,
 } from '@/lib/sellos'
 import { NivelBarra, NivelPill, Seccion } from '@/components/confianza/ui'
 
@@ -20,13 +20,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: e ? `Credencial de ejemplo · ${e.nombre}` : 'Credencial no encontrada' }
 }
 
-const HOY = '2026-11-10'
-
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const exp = expedienteDemo(id)
   if (!exp) notFound()
 
+  const HOY = hoyISO()
   const ev = evaluar(exp, HOY)
   const af = afirmaciones(ev)
   const h = await huella(exp, ev)

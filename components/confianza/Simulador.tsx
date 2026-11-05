@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Fingerprint, Layers, ArrowUpRight, RotateCcw } from 'lucide-react'
 import {
-  CRITERIOS, DOCS, MODULOS, NIVELES, afirmaciones, criteriosDe, evaluar, huella,
+  CRITERIOS, DOCS, MODULOS, NIVELES, afirmaciones, criteriosDe, evaluar, hoyISO, huella,
   type DocId, type Expediente, type ModuloId,
 } from '@/lib/sellos'
 import { NivelBarra, NivelPill, NIVEL_ESTILO } from './ui'
@@ -12,7 +12,7 @@ import { NivelBarra, NivelPill, NIVEL_ESTILO } from './ui'
  * módulos tuvieron auditoría de muestreo; el sello se calcula en vivo con el
  * mismo motor (lib/sellos.ts) que usa la página pública de verificación. */
 
-const HOY = '2026-11-10'
+const HOY = hoyISO()
 const ORDEN_DOCS = Object.keys(DOCS) as DocId[]
 
 export default function Simulador() {

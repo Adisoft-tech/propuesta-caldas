@@ -13,23 +13,23 @@ const PASOS = [
   },
   {
     n: '2',
-    title: 'Feed personalizado',
-    desc: 'Cada recomendación explica por qué se le sugiere.',
+    title: 'Itinerario por día',
+    desc: 'Lugares, restaurantes, alojamiento y operadores locales, con una nota que explica por qué se eligieron.',
   },
   {
     n: '3',
-    title: 'Pregunta en lenguaje natural',
-    desc: 'Un asistente responde con fichas reales del catálogo; si algo no está, lo dice.',
+    title: 'Mira seguridad y sellos',
+    desc: 'Cada ficha muestra el estado de su sello; los días que tocan el volcán traen el boletín vigente del SGC.',
   },
   {
     n: '4',
-    title: 'Genera y ajusta el itinerario',
-    desc: 'De 2 a 12 días por subregión. Agrega, cambia o quita lugares, restaurantes, alojamientos y operadores locales.',
+    title: 'Lo ajusta a su gusto',
+    desc: 'Agrega, cambia o quita lugares, restaurantes, alojamientos y operadores locales.',
   },
   {
     n: '5',
     title: 'Lo aprueba y lo recibe',
-    desc: 'Al correo con enlaces y mapa; si pone fechas, se adjunta un calendario (.ics). También WhatsApp y modo sin conexión.',
+    desc: 'Al correo con enlaces y mapa; si pone fechas, se adjunta un calendario (.ics). También se comparte por WhatsApp.',
   },
 ]
 

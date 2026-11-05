@@ -14,9 +14,9 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'Adisoft · Propuesta para la Gobernación de Caldas',
+  title: 'Adisoft · Demostración para la Gobernación de Caldas',
   description:
-    'Capa de inteligencia artificial para Caldas es Natural: recomendaciones e itinerarios personalizados sobre el catálogo turístico de los 27 municipios.',
+    'Demostración: itinerarios personalizados, sellos de confianza y avisos de seguridad sobre el catálogo turístico de Caldas es Natural (27 municipios).',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

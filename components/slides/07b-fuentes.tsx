@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Database, Store, Building2, Globe, Star, Newspaper, type LucideIcon } from 'lucide-react'
+import { Database, Store, Building2, Flame, Newspaper, type LucideIcon } from 'lucide-react'
 import { SlideShell } from '@/components/ui/SlideShell'
 import { Kicker, GradientText } from '@/components/ui/primitives'
 import { fadeUp, popIn, stagger } from '@/lib/motion'
@@ -13,31 +13,31 @@ const FUENTES: Fuente[] = [
     icon: Database,
     title: 'Caldas es Natural · API pública',
     detail: 'Destinos, experiencias y prestadores: 266 fichas de Gastronomía, 375 de Alojamiento, 173 de Agencias.',
-    tag: 'Base — ya operando',
+    tag: 'Base — conectada',
   },
   {
     icon: Store,
     title: 'Es natural ayudar a Caldas',
-    detail: 'Directorio público de 63 comercios afectados por el sismo del 10-ago-2026, en 14 municipios. Ya integrado en el demo.',
+    detail: 'Directorio público de 99 comercios afectados por el sismo del 10-ago-2026, en 17 municipios. Integrado en el demo.',
     tag: 'Compra local',
   },
   {
+    icon: Flame,
+    title: 'Servicio Geológico Colombiano',
+    detail: 'Boletín semanal del volcán Nevado del Ruiz, leído en vivo: nivel de alerta y fecha. Si la fuente no responde, se rotula la última lectura.',
+    tag: 'Seguridad · en vivo',
+  },
+  {
     icon: Building2,
-    title: 'Cámaras de Comercio · censo post-sismo',
-    detail: 'El censo de pérdidas por municipio que levantan las cámaras da la línea base de comercio formal afectado.',
-    tag: 'Con convenio',
+    title: 'Confecámaras y COTELCO Caldas',
+    detail: 'Cifras publicadas del censo empresarial post-sismo y del balance hotelero, con su cita, para el índice de reactivación.',
+    tag: 'Cifras citadas',
   },
   {
-    icon: Globe,
-    title: 'Webs y motores de reserva',
-    detail: 'Páginas de hoteles y operadores, widgets de reserva y tarifarios públicos: señal de capacidad y disponibilidad.',
-    tag: 'Señal de demanda',
-  },
-  {
-    icon: Star,
-    title: 'Reseñas y fichas de mapa',
-    detail: 'Google Maps y redes: volumen y fecha de reseñas como proxy de afluencia y estacionalidad por municipio.',
-    tag: 'Proxy de afluencia',
+    icon: Newspaper,
+    title: 'Prensa regional',
+    detail: 'La Patria, BC Noticias y Eje21: estado de sitios y comercios tras el sismo, con enlace a cada nota.',
+    tag: 'Con cita',
   },
   {
     icon: Newspaper,
@@ -58,7 +58,7 @@ export default function Slide() {
         variants={fadeUp}
         className="max-w-[24ch] font-display text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[2.75rem]"
       >
-        Más allá del catálogo, sin salir de lo <GradientText>público</GradientText>.
+        Cada dato, de una fuente <GradientText>pública</GradientText>.
       </motion.h2>
 
       <motion.div variants={stagger} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -81,8 +81,7 @@ export default function Slide() {
       </motion.div>
 
       <motion.p variants={fadeUp} className="max-w-[86ch] text-sm leading-relaxed text-cloud/60">
-        Todas son fuentes abiertas o de convenio con entidades públicas. La capa las lee y las cruza; no scrapea
-        datos privados ni compra bases de terceros.
+        Son fuentes abiertas o publicadas por entidades públicas. Lo que no tiene fuente real no se muestra como dato: se rotula como estimación o se omite.
       </motion.p>
     </SlideShell>
   )

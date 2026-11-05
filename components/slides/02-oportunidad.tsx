@@ -52,7 +52,7 @@ export default function Slide() {
             variants={fadeUp}
             className="max-w-[52ch] border-l-2 border-accent-bright/50 pl-4 text-base font-medium leading-relaxed text-cloud"
           >
-            Esa distancia entre un catálogo bien organizado y una experiencia guiada es exactamente lo que cerramos.
+            Esa distancia entre un catálogo bien organizado y una experiencia guiada es lo que muestra esta demostración.
           </motion.p>
         </div>
 

@@ -3,15 +3,10 @@
 import { motion } from 'framer-motion'
 import {
   ClipboardList,
-  Sparkles,
-  MessagesSquare,
   Route,
   MessageCircle,
   MapPin,
-  WifiOff,
   Languages,
-  LayoutDashboard,
-  FileBarChart,
   UtensilsCrossed,
   BedDouble,
   HeartHandshake,
@@ -19,6 +14,9 @@ import {
   Briefcase,
   Mail,
   CalendarPlus,
+  Accessibility,
+  ShieldCheck,
+  Flame,
   type LucideIcon,
 } from 'lucide-react'
 import { SlideShell } from '@/components/ui/SlideShell'
@@ -27,22 +25,20 @@ import { fadeUp, popIn, stagger } from '@/lib/motion'
 
 const FUNCIONES: { icon: LucideIcon; text: string }[] = [
   { icon: ClipboardList, text: 'Perfil en 9 preguntas, sin registro' },
-  { icon: Sparkles, text: 'Feed personalizado con explicación' },
-  { icon: MessagesSquare, text: 'Asistente conversacional anclado al catálogo' },
+  { icon: Accessibility, text: 'Filtro de turismo silver (adultos mayores)' },
   { icon: Route, text: 'Itinerarios editables de 2 a 12 días' },
   { icon: UtensilsCrossed, text: 'Plato típico y restaurantes por municipio' },
   { icon: BedDouble, text: 'Dónde dormir con fichas reales del catálogo' },
   { icon: HeartHandshake, text: 'Directorio de comercio local afectado por el sismo' },
   { icon: Briefcase, text: 'Operadores de turismo afectados, dentro de cada día' },
+  { icon: ShieldCheck, text: 'Estado del sello de cada prestador, con su evidencia' },
+  { icon: Flame, text: 'Aviso del volcán en vivo (SGC) en los días que tocan el nevado' },
+  { icon: TrendingUp, text: 'Índice de reactivación post-sismo por municipio' },
   { icon: Mail, text: 'Envío del itinerario aprobado al correo del viajero' },
   { icon: CalendarPlus, text: 'Fechas opcionales → calendario (.ics) adjunto al correo' },
   { icon: MessageCircle, text: 'Compartir por WhatsApp' },
   { icon: MapPin, text: 'Mapa de la ruta con cada municipio señalado y su distancia' },
-  { icon: WifiOff, text: 'Itinerario sin conexión' },
-  { icon: Languages, text: 'Respuesta bilingüe ES / EN' },
-  { icon: LayoutDashboard, text: 'Tablero de inteligencia de destino' },
-  { icon: FileBarChart, text: 'Informe de brechas por municipio' },
-  { icon: TrendingUp, text: 'Señales de demanda de hoteles y operadores' },
+  { icon: Languages, text: 'Demo bilingüe ES / EN' },
 ]
 
 export default function Slide() {
@@ -56,7 +52,7 @@ export default function Slide() {
         variants={fadeUp}
         className="max-w-[24ch] font-display text-3xl leading-[1.1] text-ink sm:text-4xl lg:text-[2.75rem]"
       >
-        Lo que recibe la <GradientText>plataforma</GradientText>.
+        Lo que ya <GradientText>funciona</GradientText> en el demo.
       </motion.h2>
 
       <motion.div variants={stagger} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-x-6 lg:gap-y-4">

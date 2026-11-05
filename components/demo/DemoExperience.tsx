@@ -20,6 +20,7 @@ import {
   Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2, Accessibility, ShieldCheck, ShieldQuestion, ShieldAlert, Flame,
   type LucideIcon,
 } from 'lucide-react'
+import { estadoPublico } from '@/lib/sellos'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
 
 /* Tokens de movimiento del proyecto (lib/motion.ts). */
@@ -1981,6 +1982,24 @@ function AddPanel({
 
 /* Operadores de turismo del municipio afectados por el sismo (directorio público).
    Se muestran dentro de la columna del día — en la misma línea del itinerario. */
+/** Estado público del sello de un prestador: "Sin verificar" o "RNT declarado". */
+function SelloChip({ sello, hint }: { sello: NonNullable<PlanItem['sello']>; hint: string }) {
+  return (
+    <a
+      href="/confianza#estado"
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`${sello.detalle} ${hint}.`}
+      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.62rem] font-semibold transition hover:brightness-95 ${
+        sello.nivel === 0 ? 'bg-black/[0.05] text-cloud/60' : 'bg-sun/20 text-[#8A6A00]'
+      }`}
+    >
+      {sello.nivel === 0 ? <ShieldQuestion className="h-2.5 w-2.5" /> : <ShieldAlert className="h-2.5 w-2.5" />}
+      {sello.etiqueta}
+    </a>
+  )
+}
+
 function OperadoresSection({
   operadores,
   opciones,
@@ -2021,6 +2040,9 @@ function OperadoresSection({
                 </span>
                 <span className="block truncate text-[0.7rem] text-cloud/65">
                   {c.categoria} · {c.producto}
+                </span>
+                <span className="mt-0.5 flex">
+                  <SelloChip sello={estadoPublico(c.negocio, c.producto)} hint={T.sellosHint} />
                 </span>
                 {c.direccion && (
                   <span className="mt-0.5 flex items-start gap-1 text-[0.66rem] text-cloud/55">
@@ -2223,26 +2245,7 @@ function ItemRows({
                       <Briefcase className="h-2.5 w-2.5" /> {T.operadorBadge}
                     </span>
                   )}
-                  {item.sello && (
-                    <a
-                      href="/confianza#estado"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`${item.sello.detalle} ${T.sellosHint}.`}
-                      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.62rem] font-semibold transition hover:brightness-95 ${
-                        item.sello.nivel === 0
-                          ? 'bg-black/[0.05] text-cloud/60'
-                          : 'bg-sun/20 text-[#8A6A00]'
-                      }`}
-                    >
-                      {item.sello.nivel === 0 ? (
-                        <ShieldQuestion className="h-2.5 w-2.5" />
-                      ) : (
-                        <ShieldAlert className="h-2.5 w-2.5" />
-                      )}
-                      {item.sello.etiqueta}
-                    </a>
-                  )}
+                  {item.sello && <SelloChip sello={item.sello} hint={T.sellosHint} />}
                   {item.dificultad && (
                     <MetaChip icon={Gauge} title={T.difficultyLabel}>{item.dificultad}</MetaChip>
                   )}
@@ -2318,6 +2321,9 @@ function SismoBlock({ comercios, T }: { comercios: PlanComercio[]; T: Dict }) {
                 </span>
                 <span className="block truncate text-[0.7rem] text-cloud/65">
                   {c.categoria} · {c.producto}
+                </span>
+                <span className="mt-0.5 flex">
+                  <SelloChip sello={estadoPublico(c.negocio, c.producto)} hint={T.sellosHint} />
                 </span>
               </span>
               {c.contacto && (

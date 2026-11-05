@@ -154,6 +154,12 @@ export function buildEmailHtml(
       const plato = day.plato
         ? `<p style="margin:12px 0 4px;font-weight:700;color:#1D1F1B;font-size:13px">🍽️ ${L(lang, 'Plato típico', 'Typical dish')}</p><p style="margin:0;font-size:14px;color:#33382E"><strong>${esc(day.plato.plato)}</strong> — ${esc(day.plato.nota)}</p>`
         : ''
+      const alertas = (day.alertas ?? [])
+        .map(
+          (al) =>
+            `<p style="margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#FFF1E0;color:#7A3E00;font-size:13px">🌋 <strong>${esc(al.titulo)}</strong> — ${esc(al.texto)} <a href="${esc(al.url)}" style="color:#7A3E00">${L(lang, 'Fuente', 'Source')}: ${esc(al.fuente)} · ${esc(al.fecha)}</a>${al.enVivo ? '' : L(lang, ' (última lectura verificada)', ' (last verified reading)')}</p>`,
+        )
+        .join('')
       return `
       <div style="margin:20px 0;padding:16px;border:1px solid #e6e2d9;border-radius:14px;background:#fff">
         <p style="margin:0;font-size:16px;font-weight:800;color:#1D1F1B">
@@ -161,6 +167,7 @@ export function buildEmailHtml(
           ${day.subregion ? `<span style="font-weight:400;color:#8a8f82;font-size:13px"> · ${esc(day.subregion)}</span>` : ''}
         </p>
         ${day.narrative ? `<p style="margin:6px 0 0;font-size:13px;color:#8a8f82">${esc(day.narrative)}</p>` : ''}
+        ${alertas}
         ${section(L(lang, 'Qué hacer', 'What to do'), '🧭', (day.items ?? []).map(itemRow).join(''))}
         ${plato}
         ${section(L(lang, 'Dónde comer', 'Where to eat'), '🍴', (day.comer ?? []).map(itemRow).join(''))}
