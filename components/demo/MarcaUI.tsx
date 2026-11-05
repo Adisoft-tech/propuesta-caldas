@@ -36,7 +36,7 @@ export function Portada({
   onSilver: () => void
   onPickRuta: (r: Ruta) => void
 }) {
-  const fotos = [IMAGENES.salamina, IMAGENES.frailejones, IMAGENES.termales] as const
+  const fotos = [IMAGENES['nevado-ruiz'], IMAGENES.chinchina, IMAGENES['laguna-nevados']] as const
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <div className="my-auto w-full space-y-6 py-1 sm:space-y-7">
@@ -80,7 +80,7 @@ export function Portada({
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.08 * i, duration: 0.4 }}
-                className={`relative overflow-hidden rounded-2xl ring-1 ring-black/10 ${i === 0 ? 'row-span-2 h-[260px]' : 'h-[125px]'}`}
+                className={`relative overflow-hidden rounded-2xl ring-1 ring-black/10 ${i === 0 ? 'col-span-2 h-[150px]' : 'h-[125px]'}`}
               >
                 <Image src={f.src} alt="" fill sizes="220px" className="object-cover" priority={i === 0} />
               </motion.div>

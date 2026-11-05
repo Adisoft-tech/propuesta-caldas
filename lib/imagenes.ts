@@ -39,6 +39,8 @@ export const IMAGENES = {
   supia: { src: '/imagenes/supia.jpg', titulo: 'Río Cauca, Caldas..jpg (río Cauca visto desde Supía)', autor: 'Xemenendura', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:R%C3%ADo_Cauca,_Caldas..jpg' },
   aranzazu: { src: '/imagenes/aranzazu.jpg', titulo: 'Iglesia de Nuestra Señora del Rosario, Aranzazu - desde la fuente.jpg', autor: 'XalD', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Iglesia_de_Nuestra_Se%C3%B1ora_del_Rosario,_Aranzazu_-_desde_la_fuente.jpg' },
   filadelfia: { src: '/imagenes/filadelfia.jpg', titulo: 'Filadelfia (Caldas) - casa.jpg', autor: 'XalD', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Filadelfia_(Caldas)_-_casa.jpg' },
+  'laguna-nevados': { src: '/imagenes/laguna-nevados.jpg', titulo: 'Laguna PNN los nevados.jpg (laguna de páramo en la vía Manizales–Murillo)', autor: 'JGris', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Laguna_PNN_los_nevados.jpg' },
+  'nevado-ruiz': { src: '/imagenes/nevado-ruiz.jpg', titulo: 'Nevado del Ruiz visto desde Pereira.jpg', autor: 'Alejandro Bayer Tamayo', licencia: 'CC BY-SA 2.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/2.0', fuente: 'https://commons.wikimedia.org/wiki/File:Nevado_del_Ruiz_visto_desde_Pereira_-_Flickr_-_Alejandro_Bayer.jpg' },
 } as const satisfies Record<string, Credito>
 
 export type ImagenId = keyof typeof IMAGENES
