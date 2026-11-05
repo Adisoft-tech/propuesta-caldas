@@ -14,7 +14,7 @@ const ICONO: Record<Ruta['id'], LucideIcon> = { cafe: Coffee, silver: Sofa, aves
 export function RutasStrip({ lang, X, onPick }: { lang: Lang; X: X; onPick: (r: Ruta) => void }) {
   const [sel, setSel] = useState<Ruta | null>(null)
   return (
-    <section aria-labelledby="rutas-titulo" className="mx-auto mt-7 w-full max-w-[880px]">
+    <section aria-labelledby="rutas-titulo" className="w-full">
       <div className="mb-2 flex items-end justify-between gap-2 px-1">
         <div className="text-left">
           <h2 id="rutas-titulo" className="font-display text-[1.05rem] text-ink">{X.rutasTitulo}</h2>

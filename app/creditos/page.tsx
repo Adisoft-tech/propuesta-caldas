@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { MARCA } from '@/lib/marca'
 import { IMAGENES } from '@/lib/imagenes'
 import { FUENTE_ALTITUD, FUENTE_TRASLADOS } from '@/lib/territorio'
 
 export const metadata: Metadata = {
-  title: 'Créditos de imágenes y datos · Adisoft · Caldas es Natural',
+  title: `Créditos de imágenes y datos · ${MARCA.nombre}`,
   description: 'Autor, licencia y fuente de cada foto y de los datos de altitud y traslados usados en el demo.',
 }
 
@@ -15,7 +16,7 @@ export default function Page() {
     <div className="h-screen overflow-y-auto bg-[radial-gradient(120%_120%_at_50%_-10%,#FBF7F1_0%,#F4EFE9_55%,#EFE7DB_100%)]">
       <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
         <a href="/" className="inline-flex items-center gap-1.5 text-[0.85rem] font-semibold text-accent underline-offset-2 hover:underline">
-          <ArrowLeft className="h-4 w-4" /> Volver al demo
+          <ArrowLeft className="h-4 w-4" /> Volver a {MARCA.nombre}
         </a>
         <h1 className="mt-4 font-display text-3xl leading-tight text-ink sm:text-4xl">Créditos de imágenes y datos</h1>
         <p className="mt-2 max-w-[70ch] text-[0.95rem] leading-relaxed text-cloud/80">

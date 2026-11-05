@@ -2,6 +2,7 @@
    (components/demo/DemoExperience.tsx). Contrato único, sin duplicar. */
 
 import type { SilverPrefs, ItemSilver, AccesibilidadFicha } from './silver'
+import { MARCA } from './marca'
 
 export type PlanRequest = {
   intereses: string[]
@@ -214,7 +215,7 @@ export type EnviarResponse = {
  *  cliente: así el texto refleja también las ediciones del usuario. */
 export function buildShareText(days: PlanDay[], intro: string | null | undefined, lang: 'es' | 'en'): string {
   const L = lang === 'en'
-  const head = L ? `My Caldas itinerary (${days.length} days)` : `Mi itinerario por Caldas (${days.length} días)`
+  const head = MARCA.salida.compartirTitulo(days.length, lang)
   const lines: string[] = [head]
   if (intro) lines.push(intro)
   lines.push('')
@@ -222,10 +223,11 @@ export function buildShareText(days: PlanDay[], intro: string | null | undefined
     lines.push(`${L ? 'Day' : 'Día'} ${i + 1} · ${d.municipio}`)
     if (d.items.length === 0) lines.push(`  - ${L ? '(free day)' : '(día libre)'}`)
     for (const it of d.items) lines.push(`  - ${it.title} (${it.tipo}) · ${it.lugar}`)
+    for (const al of d.alertas ?? []) lines.push(`  ! ${al.titulo} (${L ? 'source' : 'fuente'}: ${al.fuente}, ${al.fecha})`)
     if (d.plato) lines.push(`  ${L ? 'Eat' : 'Comer'}: ${d.plato.plato}`)
     for (const it of d.comer ?? []) lines.push(`  - ${it.title} (${it.tipo}) · ${it.lugar}`)
     lines.push('')
   })
-  lines.push(L ? 'Built with Caldas es Natural · esnatural.caldas.gov.co' : 'Armado con Caldas es Natural · esnatural.caldas.gov.co')
+  lines.push(MARCA.salida.compartirPie[lang])
   return lines.join('\n')
 }

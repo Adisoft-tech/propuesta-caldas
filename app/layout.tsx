@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Montserrat, Inter } from 'next/font/google'
 import './globals.css'
+import { MARCA } from '@/lib/marca'
 
 const bricolage = Montserrat({
   subsets: ['latin'],
@@ -14,9 +15,8 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'Adisoft · Demostración para la Gobernación de Caldas',
-  description:
-    'Demostración: itinerarios personalizados, sellos de confianza y avisos de seguridad sobre el catálogo turístico de Caldas es Natural (27 municipios).',
+  title: `${MARCA.nombre} · ${MARCA.eslogan.es} | Adisoft`,
+  description: `${MARCA.descripcion.es} Demostración de Adisoft para la Gobernación de Caldas (27 municipios).`,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

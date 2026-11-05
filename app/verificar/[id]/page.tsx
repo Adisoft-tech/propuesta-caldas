@@ -7,6 +7,7 @@ import {
   DOCS, MODULOS, NIVELES, afirmaciones, evaluar, expedienteDemo, hoyISO, huella, EXPEDIENTES_DEMO,
 } from '@/lib/sellos'
 import { NivelBarra, NivelPill, Seccion } from '@/components/confianza/ui'
+import { MARCA } from '@/lib/marca'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const e = expedienteDemo(id)
-  return { title: e ? `Credencial de ejemplo · ${e.nombre}` : 'Credencial no encontrada' }
+  return { title: e ? `Credencial de ejemplo · ${e.nombre} · ${MARCA.nombre}` : 'Credencial no encontrada' }
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -151,6 +152,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
           <p className="mt-6 text-[0.78rem]">
             <a href="/confianza" className="font-semibold text-accent hover:underline">← Cómo funcionan los sellos</a>
+            {' · '}
+            <a href="/" className="font-semibold text-accent hover:underline">Volver a {MARCA.nombre}</a>
           </p>
         </div>
       </div>

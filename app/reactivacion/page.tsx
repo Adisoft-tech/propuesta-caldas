@@ -11,9 +11,10 @@ import {
   NIVEL_LABEL,
   type NivelReactivacion,
 } from '@/lib/reactivacion'
+import { MARCA } from '@/lib/marca'
 
 export const metadata: Metadata = {
-  title: 'Índice de reactivación · Caldas — sismo del 10 de agosto',
+  title: `Índice de reactivación · ${MARCA.nombre}`,
   description:
     'Tablero de reactivación del comercio, la gastronomía y el turismo de Caldas tras el sismo del 10 de agosto de 2026.',
 }
@@ -44,7 +45,7 @@ export default function Page() {
       <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
         <header className="mb-8">
           <p className="flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-accent">
-            <span className="h-px w-6 bg-accent/50" /> Caldas es Natural · Adisoft
+            <span className="h-px w-6 bg-accent/50" /> {MARCA.nombre} · {MARCA.por}
           </p>
           <h1 className="mt-3 font-display text-3xl leading-tight text-ink sm:text-4xl">Índice de reactivación</h1>
           <p className="mt-2 max-w-[72ch] text-[0.95rem] leading-relaxed text-cloud/75">
@@ -216,9 +217,9 @@ export default function Page() {
           Actualizado {muni[0]?.actualizado}. El directorio se lee de esnaturalayudaracaldas.com; el índice
           incorpora el Censo Único Empresarial (Confecámaras) y el balance hotelero de COTELCO Caldas. Datos
           municipales finos de la Cámara de Comercio y COTELCO se pueden cargar como CSV en
-          <code className="mx-1 rounded bg-black/5 px-1">data/reactivacion/</code>. Los itinerarios de{' '}
-          <code className="rounded bg-black/5 px-1">/demo</code> priorizan los municipios de mayor prioridad de
-          enrutamiento.
+          <code className="mx-1 rounded bg-black/5 px-1">data/reactivacion/</code>. Los itinerarios de {MARCA.nombre} priorizan los
+          municipios de mayor prioridad de enrutamiento.{' '}
+          <a href="/" className="font-semibold text-accent hover:underline">Volver a {MARCA.nombre}</a>
         </footer>
       </div>
     </div>

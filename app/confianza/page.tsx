@@ -11,11 +11,12 @@ import {
 import {
   FUENTES_POR_CONECTAR, NIVEL_VOLCAN_INFO, URL_BOLETINES_SGC, lecturaVolcan, operacionMunicipal,
 } from '@/lib/seguridad'
+import { MARCA } from '@/lib/marca'
 import Simulador from '@/components/confianza/Simulador'
 import { NivelBarra, NivelPill, Seccion, NIVEL_ESTILO } from '@/components/confianza/ui'
 
 export const metadata: Metadata = {
-  title: 'Sellos de confianza y seguridad del destino · Caldas',
+  title: `Sellos de confianza y seguridad del destino · ${MARCA.nombre}`,
   description:
     'Prototipo: sellos de origen, sostenibilidad, seguridad y accesibilidad respaldados por evidencia y auditorías de muestreo, con inteligencia territorial de seguridad.',
 }
@@ -50,7 +51,7 @@ export default async function Page() {
         {/* ------------------------------------------------------------ encabezado */}
         <header className="mb-8">
           <p className="flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-accent">
-            <span className="h-px w-6 bg-accent/50" /> Caldas es Natural · Adisoft · Reto 3.3
+            <span className="h-px w-6 bg-accent/50" /> {MARCA.nombre} · {MARCA.por} · Reto 3.3
           </p>
           <h1 className="mt-3 font-display text-3xl leading-tight text-ink sm:text-4xl">
             Sellos de confianza y seguridad del destino
@@ -310,7 +311,7 @@ export default async function Page() {
 
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-black/[0.08] pt-4 text-[0.72rem] text-cloud/55">
           <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" /> Prototipo · Adisoft para TerritorioLAB, Reto 3.3</span>
-          <a href="/" className="font-semibold text-accent hover:underline">Volver al demo</a>
+          <a href="/" className="font-semibold text-accent hover:underline">Volver a {MARCA.nombre}</a>
           <a href="/reactivacion" className="font-semibold text-accent hover:underline">Índice de reactivación</a>
           <span className="inline-flex items-center gap-1"><CircleSlash className="h-3.5 w-3.5" /> No emite sellos reales</span>
         </footer>

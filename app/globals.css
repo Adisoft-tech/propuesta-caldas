@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Caldas es Natural — tema claro y natural */
+  /* Ruta Confiable (Adisoft) — tema claro y natural */
   --color-blue-950: #F4EFE9;   /* fondo crema de página (Deck/SlideShell) */
   --color-blue-900: #FBF7F1;   /* superficie secundaria */
   --color-blue-dark: #6FB43A;  /* verde, solo se usa en un blob del fondo */
@@ -15,6 +15,9 @@
   --color-magenta: #FF41A9;
   --color-purple: #9641D3;
   --color-orange: #FFA11B;
+  /* Ruta Confiable: verde azulado de "confianza" (isotipo, portada, resumen del plan) */
+  --color-trust: #0E6B5C;
+  --color-trust-tint: #E1F1ED;
 
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-inter);
@@ -85,4 +88,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
+}
+
+/* Impresión del "plan para llevar": se oculta todo salvo el contenedor .print-root. */
+@media print {
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body > *:not(.print-root) { display: none !important; }
+  .print-root { position: static !important; overflow: visible !important; background: #fff !important; }
+  .no-print { display: none !important; }
+  .print-avoid { break-inside: avoid; }
 }

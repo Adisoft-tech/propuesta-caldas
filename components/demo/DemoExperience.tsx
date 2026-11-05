@@ -18,7 +18,7 @@ import {
   Gauge, Clock, Star, Briefcase, TrendingUp, Database,
   Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
   Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2, Accessibility, ShieldCheck, Flame,
-  Type, Undo2, ArrowUp, ArrowDown, RefreshCw, Lightbulb, Sofa, Route as RouteIcon,
+  Type, Undo2, ArrowUp, ArrowDown, RefreshCw, Lightbulb, Sofa, Route as RouteIcon, Printer,
   type LucideIcon,
 } from 'lucide-react'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
@@ -36,7 +36,11 @@ import {
   fichasDelDia, resumenSellos,
 } from './SellosUI'
 import { DayLogistica, PausaBloque, SilverMarks, SilverPorQue, SilverStep } from './SilverUI'
-import { RutasStrip } from './RutasUI'
+import { MARCA } from '@/lib/marca'
+import Isotipo from '@/components/marca/Isotipo'
+import { Atribucion, Portada } from './MarcaUI'
+import ConfianzaResumen from './ConfianzaResumen'
+import PlanParaLlevar from './PlanParaLlevar'
 
 /* Tokens de movimiento del proyecto (lib/motion.ts). */
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
@@ -52,8 +56,8 @@ const t = {
     langLabel: 'Cambiar idioma',
     back: 'Atrás',
     stepOf: (n: number, total: number) => `Paso ${n} de ${total}`,
-    introTitle: 'Arma tu viaje por Caldas',
-    introSub: 'Unas preguntas rápidas, sin registro. Eliges lo que te gusta y te armamos el plan.',
+    introTitle: MARCA.eslogan.es,
+    introSub: MARCA.descripcion.es,
     start: 'Empezar',
     introTime: 'Te toma menos de un minuto',
     q1Kicker: 'Pregunta 1 de 9',
@@ -91,14 +95,14 @@ const t = {
     selectedCount: (n: number) => `${n} ${n === 1 ? 'municipio' : 'municipios'} seleccionado${n === 1 ? '' : 's'}`,
     interestsLabel: 'Intereses',
     retry: 'Probar de nuevo',
-    footer: 'Prototipo · Adisoft para Caldas es Natural · fichas reales del catálogo',
-    itTitle: 'Tu itinerario por Caldas',
-    itSub: (d: string) => `${d} días · contenido real de esnatural.caldas.gov.co`,
+    footer: `${MARCA.nombre} · ${MARCA.por}`,
+    itTitle: 'Tu plan por Caldas',
+    itSub: (d: string) => `${d} días · fichas del catálogo público de Caldas es Natural`,
     dayLabel: 'Día',
     viewSheet: 'Ver ficha',
-    loading: 'Armando tu itinerario con fichas reales…',
-    errTitle: 'No pudimos armar el itinerario',
-    errBody: 'El catálogo no respondió. Inténtalo de nuevo en un momento.',
+    loading: 'Armando tu plan con fichas reales…',
+    errTitle: 'No pudimos armar tu plan',
+    errBody: 'No pudimos consultar el catálogo de Caldas es Natural. Revisa tu conexión e inténtalo de nuevo.',
     emptyDay: 'Sin fichas para este municipio todavía.',
     startOver: 'Empezar de nuevo',
     maps: 'Maps',
@@ -165,8 +169,8 @@ const t = {
     operatorsTitle: 'Operadores de turismo afectados',
     operatorsHelp: 'Agencias y operadores del municipio en el directorio del sismo. Contrátalos para el recorrido.',
     /* --- Envío por correo --- */
-    approveTitle: 'Aprueba y recibe tu itinerario',
-    approveSub: 'Te lo enviamos al correo con los enlaces, el mapa y los operadores locales.',
+    approveTitle: 'Aprueba y lleva tu plan',
+    approveSub: 'Te lo enviamos al correo con enlaces, mapa, avisos de seguridad y comercios locales. O ábrelo para imprimir.',
     emailField: 'Tu correo',
     nameField: 'Tu nombre (opcional)',
     hasDatesLabel: '¿Ya tienes fechas para el viaje? (opcional)',
@@ -175,11 +179,11 @@ const t = {
     sendEmail: 'Enviar a mi correo',
     sending: 'Enviando…',
     sentOkTitle: '¡Listo! Revisa tu correo',
-    sentOkBody: (e: string) => `Te enviamos el itinerario a ${e}.`,
+    sentOkBody: (e: string) => `Te enviamos tu plan a ${e}.`,
     noProviderTitle: 'Descarga tu calendario',
-    noProviderBody: 'Esta demo aún no tiene proveedor de correo, pero puedes bajar el itinerario como calendario.',
+    noProviderBody: 'Por ahora no podemos enviar correos desde aquí, pero puedes bajar tu plan como calendario o abrirlo para imprimir.',
     downloadIcs: 'Descargar calendario (.ics)',
-    sendErr: 'No se pudo enviar. Intenta de nuevo en un momento.',
+    sendErr: 'No pudimos enviar el correo. Inténtalo de nuevo en un momento.',
     emailInvalid: 'Escribe un correo válido.',
     sendAnother: 'Enviar a otro correo',
   },
@@ -188,8 +192,8 @@ const t = {
     langLabel: 'Change language',
     back: 'Back',
     stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
-    introTitle: 'Plan your trip through Caldas',
-    introSub: 'A few quick questions, no sign-up. Pick what you like and we build your plan.',
+    introTitle: MARCA.eslogan.en,
+    introSub: MARCA.descripcion.en,
     start: 'Start',
     introTime: 'Takes under a minute',
     q1Kicker: 'Question 1 of 9',
@@ -227,14 +231,14 @@ const t = {
     selectedCount: (n: number) => `${n} town${n === 1 ? '' : 's'} selected`,
     interestsLabel: 'Interests',
     retry: 'Try again',
-    footer: 'Prototype · Adisoft for Caldas es Natural · real catalog listings',
-    itTitle: 'Your Caldas itinerary',
-    itSub: (d: string) => `${d} days · real content from esnatural.caldas.gov.co`,
+    footer: `${MARCA.nombre} · by Adisoft`,
+    itTitle: 'Your Caldas plan',
+    itSub: (d: string) => `${d} days · listings from the public Caldas es Natural catalog`,
     dayLabel: 'Day',
     viewSheet: 'View listing',
-    loading: 'Building your itinerary with real listings…',
-    errTitle: 'We could not build the itinerary',
-    errBody: 'The catalog did not respond. Please try again in a moment.',
+    loading: 'Building your plan with real listings…',
+    errTitle: 'We could not build your plan',
+    errBody: 'We could not reach the Caldas es Natural catalog. Check your connection and try again.',
     emptyDay: 'No listings for this town yet.',
     startOver: 'Start over',
     maps: 'Maps',
@@ -300,8 +304,8 @@ const t = {
     operatorsTitle: 'Tour operators hit by the quake',
     operatorsHelp: 'Local agencies and operators from the earthquake directory. Hire them for the trip.',
     /* --- Email delivery --- */
-    approveTitle: 'Approve and get your itinerary',
-    approveSub: 'We email it to you with the links, the map and the local operators.',
+    approveTitle: 'Approve and take your plan',
+    approveSub: 'We email it to you with links, map, safety notices and local businesses. Or open it to print.',
     emailField: 'Your email',
     nameField: 'Your name (optional)',
     hasDatesLabel: 'Do you have dates for the trip yet? (optional)',
@@ -310,11 +314,11 @@ const t = {
     sendEmail: 'Send to my email',
     sending: 'Sending…',
     sentOkTitle: 'Done! Check your inbox',
-    sentOkBody: (e: string) => `We sent the itinerary to ${e}.`,
+    sentOkBody: (e: string) => `We sent your plan to ${e}.`,
     noProviderTitle: 'Download your calendar',
-    noProviderBody: 'This demo has no email provider yet, but you can download the itinerary as a calendar.',
+    noProviderBody: 'We cannot send emails from here for now, but you can download your plan as a calendar or open it to print.',
     downloadIcs: 'Download calendar (.ics)',
-    sendErr: 'Could not send. Try again in a moment.',
+    sendErr: 'We could not send the email. Try again in a moment.',
     emailInvalid: 'Enter a valid email.',
     sendAnother: 'Send to another email',
   },
@@ -325,14 +329,14 @@ type Dict = typeof t['es']
 type Interes = { id: string; label: Loc; tag: Loc; icon: LucideIcon; from: string; to: string; img?: string }
 
 const INTERESES: Interes[] = [
-  { id: 'cafe', label: { es: 'Café', en: 'Coffee' }, tag: { es: 'Fincas, catación y paisaje cultural', en: 'Farms, tasting and cultural landscape' }, icon: Coffee, from: '#7A4B1E', to: '#4E2E12', img: '/esnatural/foto-centro-sur.jpg' },
+  { id: 'cafe', label: { es: 'Café', en: 'Coffee' }, tag: { es: 'Fincas, catación y paisaje cultural', en: 'Farms, tasting and cultural landscape' }, icon: Coffee, from: '#7A4B1E', to: '#4E2E12', img: IMAGENES.chinchina.src },
   { id: 'termales', label: { es: 'Aguas termales', en: 'Hot springs' }, tag: { es: 'Descanso entre montañas', en: 'Rest among the mountains' }, icon: Droplets, from: '#1E88C7', to: '#0B4F7A', img: IMAGENES.termales.src },
   { id: 'senderismo', label: { es: 'Naturaleza y senderismo', en: 'Nature and hiking' }, tag: { es: 'Bosques, nevado y miradores', en: 'Forests, snow peak and lookouts' }, icon: Footprints, from: '#2F7D14', to: '#17420A', img: IMAGENES.frailejones.src },
   { id: 'aventura', label: { es: 'Aventura', en: 'Adventure' }, tag: { es: 'Parapente, rafting y canopy', en: 'Paragliding, rafting and canopy' }, icon: Compass, from: '#E8871E', to: '#9A5510' },
-  { id: 'cultura', label: { es: 'Cultura y patrimonio', en: 'Culture and heritage' }, tag: { es: 'Pueblos, arriería y tradición', en: 'Towns, muleteering and tradition' }, icon: Landmark, from: '#8A3FC0', to: '#54237A', img: '/esnatural/foto-belalcazar.png' },
+  { id: 'cultura', label: { es: 'Cultura y patrimonio', en: 'Culture and heritage' }, tag: { es: 'Pueblos, arriería y tradición', en: 'Towns, muleteering and tradition' }, icon: Landmark, from: '#8A3FC0', to: '#54237A', img: IMAGENES.neira.src },
   { id: 'gastronomia', label: { es: 'Gastronomía', en: 'Gastronomy' }, tag: { es: 'Cocina de montaña y café', en: 'Mountain cuisine and coffee' }, icon: UtensilsCrossed, from: '#E23E96', to: '#8F1E5C', img: '/gastronomia/pionono.jpg' },
   { id: 'aves', label: { es: 'Avistamiento de aves', en: 'Bird watching' }, tag: { es: 'Reservas y senderos para observar aves', en: 'Reserves and trails for birdwatching' }, icon: Bird, from: '#0EA5A0', to: '#075E5B', img: IMAGENES.colibri.src },
-  { id: 'artesanias', label: { es: 'Artesanías', en: 'Crafts' }, tag: { es: 'Tejido, guadua y cerámica', en: 'Weaving, bamboo and ceramics' }, icon: Palette, from: '#C99A00', to: '#856600', img: '/esnatural/foto-artesanias.png' },
+  { id: 'artesanias', label: { es: 'Artesanías', en: 'Crafts' }, tag: { es: 'Tejido, guadua y cerámica', en: 'Weaving, bamboo and ceramics' }, icon: Palette, from: '#C99A00', to: '#856600' },
 ]
 
 const DIAS = [2, 3, 4, 5]
@@ -381,10 +385,6 @@ const MUNI_PRIMEROS = [
   'manizales', 'villamaria', 'chinchina', 'neira', 'salamina', 'aguadas', 'pensilvania',
   'riosucio', 'marmato', 'supia', 'anserma', 'belalcazar', 'la-dorada',
 ]
-const MUNI_IMG_PROPIA: Record<string, string> = {
-  manizales: '/esnatural/foto-manizales.jpg',
-  belalcazar: '/esnatural/foto-belalcazar.png',
-}
 const MUNICIPIOS: Muni[] = [
   ...MUNI_PRIMEROS,
   ...TERRITORIO.map((t) => t.slug).filter((sl) => !MUNI_PRIMEROS.includes(sl)).sort((a, b) =>
@@ -396,7 +396,7 @@ const MUNICIPIOS: Muni[] = [
   return {
     id: slug,
     label: t.nombre,
-    img: MUNI_IMG_PROPIA[slug] ?? (foto ? IMAGENES[foto].src : undefined),
+    img: foto ? IMAGENES[foto].src : undefined,
     sub: GASTRONOMIA_POR_SLUG[slug]?.subregion,
     altitud: t.altitud,
   }
@@ -563,19 +563,18 @@ export default function DemoExperience() {
 
         {/* Encabezado delgado: marca a la izquierda, texto grande + idioma + reinicio a la derecha */}
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-black/[0.05] px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Image
-              src="/esnatural/caldas-es-natural-logo.png"
-              alt="Caldas es Natural"
-              width={40}
-              height={40}
-              className="h-8 w-8 shrink-0 object-contain"
-              priority
-            />
-            <span className="hidden truncate font-display text-sm font-semibold text-ink min-[430px]:inline sm:text-base">
-              Caldas es Natural
+          <button
+            type="button"
+            onClick={reset}
+            aria-label={`${MARCA.nombre}: ${T.start}`}
+            className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Isotipo className="h-9 w-9 shrink-0" />
+            <span className={`min-w-0 leading-tight ${step === 'intro' ? '' : 'max-[419px]:hidden'}`}>
+              <span className="block truncate font-display text-[0.98rem] font-semibold text-ink sm:text-[1.05rem]">{MARCA.nombre}</span>
+              <span className="block truncate text-[0.62rem] font-medium uppercase tracking-[0.14em] text-cloud/70">{MARCA.por}</span>
             </span>
-          </div>
+          </button>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
@@ -632,7 +631,19 @@ export default function DemoExperience() {
               transition={{ duration: 0.3, ease: EASE_OUT }}
               className="absolute inset-0 flex flex-col overflow-y-auto px-4 pb-4 pt-3 outline-none sm:px-6 sm:pb-5"
             >
-              {step === 'intro' && <Intro onStart={() => go('intereses')} T={T} X={X} lang={lang} onPickRuta={pickRuta} />}
+              {step === 'intro' && (
+                <Portada
+                  lang={lang}
+                  X={X}
+                  onStart={() => go('intereses')}
+                  onSilver={() => {
+                    setProfile({ ...EMPTY, compania: 'silver', silver: SILVER_DEFAULT })
+                    if (!bigTouched.current) setBig(true)
+                    go('intereses')
+                  }}
+                  onPickRuta={pickRuta}
+                />
+              )}
 
               {step === 'intereses' && (
                 <SwipeStep
@@ -654,7 +665,8 @@ export default function DemoExperience() {
                   selected={profile.dias}
                   onPick={(d) => {
                     setProfile((p) => ({ ...p, dias: d }))
-                    go('compania')
+                    // Si ya eligió el modo silver desde la portada, la pregunta de compañía ya está respondida.
+                    go(profile.compania === 'silver' ? 'silver' : 'compania')
                   }}
                 />
               )}
@@ -801,15 +813,12 @@ export default function DemoExperience() {
           </AnimatePresence>
         </div>
 
-        {/* Pie */}
-        <div className={`shrink-0 px-4 pb-2.5 pt-1 text-center text-[0.66rem] leading-snug text-cloud/70 sm:block sm:px-6 sm:text-[0.72rem] ${step === 'intro' ? '' : 'hidden'}`}>
-          {T.footerGastro}
-          <span className="hidden sm:inline">
-            {' · '}
-            {X.pieFuentes}{' · '}
-            <a href="/creditos" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{X.creditosLink}</a>
-          </span>
-        </div>
+        {/* Pie: atribución discreta de datos (en la portada y en móvil va dentro del contenido) */}
+        {step !== 'intro' && (
+          <div className="hidden shrink-0 px-6 pb-2.5 pt-1 text-center sm:block">
+            <Atribucion lang={lang} />
+          </div>
+        )}
       </div>
     </div>
   )
@@ -981,51 +990,6 @@ function LangToggle({ lang, onChange, label }: { lang: Lang; onChange: (l: Lang)
           </button>
         )
       })}
-    </div>
-  )
-}
-
-/* ============================================================== Intro */
-function Intro({
-  onStart, T, X, lang, onPickRuta,
-}: {
-  onStart: () => void
-  T: Dict
-  X: X
-  lang: Lang
-  onPickRuta: (r: Ruta) => void
-}) {
-  return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-2 text-center">
-      <div className="my-auto flex w-full flex-col items-center py-2">
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-          className="mb-5 grid h-20 w-20 place-items-center rounded-3xl bg-white shadow-lg ring-1 ring-black/[0.06] sm:h-28 sm:w-28"
-        >
-          <Image
-            src="/esnatural/caldas-es-natural-logo.png"
-            alt="Caldas es Natural"
-            width={80}
-            height={80}
-            className="h-14 w-14 object-contain sm:h-20 sm:w-20"
-            priority
-          />
-        </motion.div>
-        <h1 className="max-w-[16ch] font-display text-3xl leading-tight text-ink sm:text-5xl">{T.introTitle}</h1>
-        <p className="mt-3 max-w-[46ch] text-[0.95rem] leading-relaxed text-cloud/75 sm:text-lg">{T.introSub}</p>
-        <button
-          type="button"
-          onClick={onStart}
-          className="mt-6 inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-full bg-accent px-10 py-4 text-base font-semibold text-white shadow-lg transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] sm:text-lg"
-        >
-          {T.start} <ArrowRight className="h-5 w-5" />
-        </button>
-        <p className="mt-3 text-xs text-cloud/70 sm:text-sm">{T.introTime}</p>
-
-        <RutasStrip lang={lang} X={X} onPick={onPickRuta} />
-      </div>
     </div>
   )
 }
@@ -1666,6 +1630,7 @@ function Result({
   const [regenN, setRegenN] = useState<number | null>(null)
   const [regenMsg, setRegenMsg] = useState<{ n: number; text: string } | null>(null)
   const [legend, setLegend] = useState(false)
+  const [llevar, setLlevar] = useState(false)
   // "Por qué es apto": abierto en escritorio (columna lateral); en móvil, cerrado y al final, con un acceso directo arriba.
   const [porQueOpen, setPorQueOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
   const [activeDay, setActiveDay] = useState(1)
@@ -1928,15 +1893,6 @@ function Result({
                   </button>
                 </li>
               )}
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setLegend(true)}
-                  className={`${pill} min-h-[26px] cursor-pointer bg-accent/10 text-accent transition hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
-                >
-                  <ShieldCheck className="h-3 w-3" aria-hidden />{X.resumenSelloBoton(res.verificados)}
-                </button>
-              </li>
               {interesLabels.map((it) => {
                 const Ic = it.icon
                 return (
@@ -2032,6 +1988,17 @@ function Result({
              </aside>
 
              <div className="order-1 min-w-0 space-y-3 lg:order-2">
+              <ConfianzaResumen
+                plan={draft}
+                prefs={prefs}
+                X={X}
+                onLeyenda={() => setLegend(true)}
+                onPorQue={() => {
+                  setPorQueOpen(true)
+                  requestAnimationFrame(() => document.getElementById('silver-panel')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }))
+                }}
+              />
+
               {editing && (
                 <p className="rounded-xl border border-accent/25 bg-white px-3 py-2 text-[0.78rem] leading-snug text-cloud/80" role="status">
                   <Pencil className="mr-1 inline h-3.5 w-3.5 text-accent" aria-hidden /> {T.editHintCambios}
@@ -2125,7 +2092,14 @@ function Result({
               )}
 
               {/* Acciones del plan */}
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setLlevar(true)}
+                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-trust px-4 py-2.5 text-[0.85rem] font-semibold text-white shadow-sm transition hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-trust focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+                >
+                  <Printer className="h-4 w-4" /> {X.llevarBoton}
+                </button>
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                   target="_blank"
@@ -2155,7 +2129,7 @@ function Result({
 
               {/* Aprobar y recibir por correo (con calendario opcional) */}
               <div ref={approveRef} id="aprobar" className="scroll-mt-2">
-                <EmailPanel plan={{ ...draft, shareText }} lang={lang} T={T} />
+                <EmailPanel plan={{ ...draft, shareText }} lang={lang} T={T} openLabel={X.llevarBoton} onOpenPlan={() => setLlevar(true)} />
               </div>
 
               <button
@@ -2165,6 +2139,7 @@ function Result({
               >
                 <RotateCcw className="h-4 w-4" /> {T.startOver}
               </button>
+              <Atribucion lang={lang} className="pb-1 text-center sm:hidden" />
              </div>
             </div>
           )}
@@ -2205,6 +2180,16 @@ function Result({
           </div>
         )}
 
+        {llevar && draft && (
+          <PlanParaLlevar
+            plan={{ ...draft, shareText }}
+            lang={lang}
+            X={X}
+            prefs={prefs}
+            T={{ eat: T.eatTitle, stay: T.stayTitle, act: T.activitiesTitle, dish: T.typicalDish, ops: T.operatorsTitle, dir: T.sismoTitle }}
+            onClose={() => setLlevar(false)}
+          />
+        )}
         <SellosLeyenda open={legend} onClose={() => setLegend(false)} res={res} X={X} lang={lang} />
       </div>
     </LeyendaProvider>
@@ -3142,7 +3127,15 @@ type SendState =
   | { s: 'no-provider'; ics: string | null }
   | { s: 'error' }
 
-function EmailPanel({ plan, lang, T }: { plan: PlanResponse; lang: Lang; T: Dict }) {
+function EmailPanel({
+  plan, lang, T, openLabel, onOpenPlan,
+}: {
+  plan: PlanResponse
+  lang: Lang
+  T: Dict
+  openLabel: string
+  onOpenPlan: () => void
+}) {
   const [email, setEmail] = useState('')
   const [nombre, setNombre] = useState('')
   const [hasDates, setHasDates] = useState(false)
@@ -3206,6 +3199,13 @@ function EmailPanel({ plan, lang, T }: { plan: PlanResponse; lang: Lang; T: Dict
         </div>
         <p className="font-display text-[1rem] text-ink">{T.sentOkTitle}</p>
         <p className="mx-auto mt-1 max-w-[40ch] text-[0.8rem] text-cloud/70">{T.sentOkBody(send.email)}</p>
+        <button
+          type="button"
+          onClick={onOpenPlan}
+          className="mt-3 mr-2 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full bg-trust px-4 py-2 text-[0.8rem] font-semibold text-white transition hover:brightness-110"
+        >
+          <Printer className="h-4 w-4" /> {openLabel}
+        </button>
         {send.ics && (
           <button
             type="button"
@@ -3312,6 +3312,16 @@ function EmailPanel({ plan, lang, T }: { plan: PlanResponse; lang: Lang; T: Dict
             <p className="mt-1 text-[0.72rem] text-[#8A6A00]/70">{T.datesNote}</p>
           )}
         </div>
+      )}
+
+      {send.s === 'no-provider' && (
+        <button
+          type="button"
+          onClick={onOpenPlan}
+          className="mt-2 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-trust/40 bg-white px-4 py-2 text-[0.8rem] font-semibold text-trust transition hover:bg-trust-tint"
+        >
+          <Printer className="h-4 w-4" /> {openLabel}
+        </button>
       )}
 
       {send.s === 'error' && (

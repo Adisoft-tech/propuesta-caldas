@@ -12,6 +12,7 @@
  * ==========================================================================*/
 
 import type { PlanResponse, PlanDay, PlanItem, PlanComercio } from './plan'
+import { MARCA } from './marca'
 
 type Lang = 'es' | 'en'
 const L = <T,>(lang: Lang, es: T, en: T) => (lang === 'en' ? en : es)
@@ -68,10 +69,10 @@ export function buildIcs(plan: PlanResponse, fechaInicio: string, lang: Lang): s
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Adisoft//Caldas es Natural//ES',
+    `PRODID:-//Adisoft//${MARCA.nombre}//ES`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:${icsEscape(L(lang, 'Mi itinerario por Caldas', 'My Caldas itinerary'))}`,
+    `X-WR-CALNAME:${icsEscape(MARCA.salida.calendario[lang])}`,
   ]
 
   plan.days.forEach((day, i) => {
@@ -180,12 +181,12 @@ export function buildEmailHtml(
 
   return `<!doctype html><html><body style="margin:0;padding:0;background:#F4EFE9">
   <div style="max-width:640px;margin:0 auto;padding:24px 16px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
-    <p style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#2F7D14;margin:0">Caldas es Natural · Adisoft</p>
-    <h1 style="font-size:24px;color:#1D1F1B;margin:8px 0 4px">${L(lang, 'Tu itinerario por Caldas', 'Your Caldas itinerary')}</h1>
+    <p style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#2F7D14;margin:0">${esc(MARCA.nombre)} · ${esc(MARCA.por)}</p>
+    <h1 style="font-size:24px;color:#1D1F1B;margin:8px 0 4px">${esc(MARCA.salida.correoTitulo[lang])}</h1>
     <p style="font-size:14px;color:#33382E;margin:0 0 4px">${saludo} ${L(lang, 'este es el plan que armaste', 'here is the plan you built')}: ${plan.days.length} ${L(lang, 'días por', 'days through')} ${esc(munis.join(', '))}.${fechaTxt}</p>
     <p style="font-size:13px;margin:8px 0 0"><a href="${esc(plan.mapsAllUrl)}" style="color:#2F7D14">${L(lang, 'Ver la ruta completa en Google Maps →', 'See the full route on Google Maps →')}</a></p>
     ${dias}
     ${plan.impacto && plan.impacto.municipiosAfectadosEnRuta > 0 ? `<div style="margin:20px 0;padding:14px;border:1px solid #f0c8dc;border-radius:14px;background:#fdf3f8;font-size:13px;color:#33382E">🤝 ${L(lang, 'Tu ruta pasa por', 'Your route passes through')} ${plan.impacto.municipiosAfectadosEnRuta} ${L(lang, 'municipios afectados por el sismo del 10 de agosto y', 'towns hit by the August 10 quake and')} ${plan.impacto.comerciosAfectadosEnRuta} ${L(lang, 'comercios del directorio "Es natural ayudar a Caldas".', 'businesses from the "Es natural ayudar a Caldas" directory.')}</div>` : ''}
-    <p style="font-size:12px;color:#8a8f82;margin:24px 0 0">${L(lang, 'Contenido real del catálogo de esnatural.caldas.gov.co. Este correo no reserva ni cotiza: coordina precio y disponibilidad con cada prestador.', 'Real content from the esnatural.caldas.gov.co catalog. This email does not book or quote: confirm price and availability with each provider.')}</p>
+    <p style="font-size:12px;color:#8a8f82;margin:24px 0 0">${esc(MARCA.salida.correoPie[lang])}</p>
   </div></body></html>`
 }

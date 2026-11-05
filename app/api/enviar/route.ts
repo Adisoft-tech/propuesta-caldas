@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { EnviarRequest, EnviarResponse, PlanResponse } from '@/lib/plan'
 import { buildEmailHtml, buildIcs } from '@/lib/enviar'
+import { MARCA } from '@/lib/marca'
 
 export const runtime = 'nodejs'
 
@@ -41,8 +42,8 @@ export async function POST(req: Request) {
 
   const subject =
     lang === 'en'
-      ? `Your Caldas itinerary — ${plan.days.length} days`
-      : `Tu itinerario por Caldas — ${plan.days.length} días`
+      ? MARCA.salida.correoAsunto(plan.days.length, 'en')
+      : MARCA.salida.correoAsunto(plan.days.length, 'es')
 
   const key = process.env.RESEND_API_KEY
   if (!key) {
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     } satisfies EnviarResponse)
   }
 
-  const from = process.env.RESEND_FROM || 'Caldas es Natural <onboarding@resend.dev>'
+  const from = process.env.RESEND_FROM || MARCA.salida.emailFrom
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',

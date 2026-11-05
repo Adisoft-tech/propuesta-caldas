@@ -21,6 +21,8 @@ export type Credito = {
 }
 
 export const IMAGENES = {
+  manizales: { src: '/imagenes/manizales.jpg', titulo: 'Catedral de Manizales (5).JPG', autor: 'Verlaciudad', licencia: 'CC BY-SA 3.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/3.0', fuente: 'https://commons.wikimedia.org/wiki/File:Catedral_de_Manizales_(5).JPG' },
+  belalcazar: { src: '/imagenes/belalcazar.jpg', titulo: 'Cristo Rey Belalcazar Caldas.jpg', autor: 'Turismo Belalcazar Caldas', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Cristo_Rey_Belalcazar_Caldas.jpg' },
   villamaria: { src: '/imagenes/villamaria.jpg', titulo: 'Villamaría - Caldas 02.jpg', autor: 'Mónica J. Mora', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Villamar%C3%ADa_-_Caldas_02.jpg' },
   chinchina: { src: '/imagenes/chinchina.jpg', titulo: 'Chinchiná cafetal.jpg', autor: 'Ricohin', licencia: 'CC BY 3.0', licenciaUrl: 'https://creativecommons.org/licenses/by/3.0', fuente: 'https://commons.wikimedia.org/wiki/File:Chinchin%C3%A1_cafetal.jpg' },
   neira: { src: '/imagenes/neira.jpg', titulo: 'Parque principal de Neira - vista desde el atrio.jpg', autor: 'XalD', licencia: 'CC BY-SA 4.0', licenciaUrl: 'https://creativecommons.org/licenses/by-sa/4.0', fuente: 'https://commons.wikimedia.org/wiki/File:Parque_principal_de_Neira_-_vista_desde_el_atrio.jpg' },
@@ -43,8 +45,8 @@ export type ImagenId = keyof typeof IMAGENES
 
 /** Imagen representativa de cada municipio (los que tienen foto libre verificada). */
 export const FOTO_MUNICIPIO: Partial<Record<string, ImagenId>> = {
-  villamaria: 'villamaria', chinchina: 'chinchina', neira: 'neira',
+  manizales: 'manizales', villamaria: 'villamaria', chinchina: 'chinchina', neira: 'neira',
   salamina: 'salamina', aguadas: 'aguadas', pensilvania: 'pensilvania', riosucio: 'riosucio',
-  marmato: 'marmato', anserma: 'anserma', 'la-dorada': 'la-dorada',
+  marmato: 'marmato', belalcazar: 'belalcazar', anserma: 'anserma', 'la-dorada': 'la-dorada',
   supia: 'supia', aranzazu: 'aranzazu', filadelfia: 'filadelfia',
 }
