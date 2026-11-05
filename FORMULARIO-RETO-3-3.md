@@ -56,7 +56,7 @@ Pruebas técnicas internas: que el motor calcule el nivel de cada módulo solo c
 
 **¿Qué resultados obtuvo?** · 668/1000 caracteres
 
-Resultados técnicos, no de mercado: aún no hay prestadores reales ni viajeros que hayan usado el sistema. El motor distingue correctamente tres casos de ejemplo ficticios: uno con nivel verificado en origen y seguridad, uno con accesibilidad y seguridad verificadas, y uno cuya evidencia venció y por eso no obtiene sello. El boletín del SGC se leyó correctamente en vivo (alerta Amarilla, boletín del 20 de octubre de 2026). Línea base real: 0 prestadores con sello verificado; 1 de 99 negocios del directorio con RNT declarado, sin verificar; 13 operadores de turismo en el universo de negocios analizado de 66 negocios. Esa línea base es la cifra que hay que mover.
+Resultados técnicos, no de mercado: aún no hay prestadores reales ni viajeros que hayan usado el sistema. El motor distingue correctamente tres casos de ejemplo ficticios: uno con nivel verificado en origen y seguridad, uno con accesibilidad y seguridad verificadas, y uno cuya evidencia venció y por eso no obtiene sello. El boletín del SGC se leyó correctamente en vivo (alerta Amarilla, boletín del 3 de noviembre de 2026). Línea base real: 0 prestadores con sello verificado; 1 de 99 negocios del directorio con RNT declarado, sin verificar; 13 operadores de turismo en el universo de negocios analizado de 66 negocios. Esa línea base es la cifra que hay que mover.
 
 **¿Dónde y con quién realizó las pruebas?** · 405/800 caracteres
 
@@ -78,7 +78,9 @@ Para los prestadores afectados por el sismo, una forma barata y creíble de demo
 
 **Evidencia (enlace, obligatorio)**
 
-[POR COMPLETAR: URL pública del prototipo — hoy corre en entorno local y hay que desplegarlo. Rutas: /confianza, /verificar/DEMO-FINCA, /demo]
+https://propuesta-caldas-rho.vercel.app/demo
+
+Rutas para el comité: `/` (presentación), `/demo` (itinerario), `/confianza` (sellos, simulador y seguridad), `/verificar/DEMO-FINCA` (credencial de ejemplo), `/reactivacion` (índice de reactivación).
 
 ## Paso 4 · Acompañamiento
 
