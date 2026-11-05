@@ -1,11 +1,6 @@
-import type { Metadata } from 'next'
-import DemoExperience from '@/components/demo/DemoExperience'
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = {
-  title: 'Demo · Perfil de viajero en 9 preguntas — Caldas es Natural',
-  description: 'Prototipo interactivo del onboarding: arma tu viaje en 9 preguntas rápidas, sin registro.',
-}
-
+// El demo vive en la raíz; esta ruta se conserva para los enlaces ya compartidos.
 export default function Page() {
-  return <DemoExperience />
+  redirect('/')
 }

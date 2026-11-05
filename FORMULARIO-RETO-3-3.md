@@ -78,9 +78,9 @@ Para los prestadores afectados por el sismo, una forma barata y creíble de demo
 
 **Evidencia (enlace, obligatorio)**
 
-https://propuesta-caldas-rho.vercel.app/demo
+https://propuesta-caldas-rho.vercel.app
 
-Rutas para el comité: `/` (presentación), `/demo` (itinerario), `/confianza` (sellos, simulador y seguridad), `/verificar/DEMO-FINCA` (credencial de ejemplo), `/reactivacion` (índice de reactivación).
+Rutas para el comité: `/` (demo: itinerario), `/confianza` (sellos, simulador y seguridad), `/verificar/DEMO-FINCA` (credencial de ejemplo), `/reactivacion` (índice de reactivación), `/presentacion` (láminas).
 
 ## Paso 4 · Acompañamiento
 

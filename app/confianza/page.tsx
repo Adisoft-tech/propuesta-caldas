@@ -310,7 +310,7 @@ export default async function Page() {
 
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-black/[0.08] pt-4 text-[0.72rem] text-cloud/55">
           <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" /> Prototipo · Adisoft para TerritorioLAB, Reto 3.3</span>
-          <a href="/demo" className="font-semibold text-accent hover:underline">Volver al demo</a>
+          <a href="/" className="font-semibold text-accent hover:underline">Volver al demo</a>
           <a href="/reactivacion" className="font-semibold text-accent hover:underline">Índice de reactivación</a>
           <span className="inline-flex items-center gap-1"><CircleSlash className="h-3.5 w-3.5" /> No emite sellos reales</span>
         </footer>
