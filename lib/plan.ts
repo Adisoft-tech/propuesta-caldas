@@ -67,6 +67,8 @@ export type PlanItem = {
   silver?: ItemSilver
   /** true si la ficha viene de una ruta temática de Adisoft. */
   deRuta?: boolean
+  /** Firma HMAC del servidor (lib/firma.ts). Sin ella, /api/enviar rechaza la ficha. */
+  sig?: string
 }
 
 /** Aviso de seguridad con fuente citada (p. ej. volcán Nevado del Ruiz, SGC). */
@@ -79,6 +81,8 @@ export type PlanAlerta = {
   url: string
   fecha: string
   enVivo: boolean
+  /** Firma HMAC del servidor (lib/firma.ts). */
+  sig?: string
 }
 
 /** Comercio del directorio "Es natural ayudar a Caldas" (afectado por el sismo). */
@@ -94,6 +98,8 @@ export type PlanComercio = {
   direccion?: string
   /** true si es operador turístico / agencia / experiencias (no alojamiento puro). */
   operador?: boolean
+  /** Firma HMAC del servidor (lib/firma.ts). */
+  sig?: string
 }
 
 /** Reactivación del municipio de un día del plan (motor lib/reactivacion.ts). */
@@ -165,6 +171,9 @@ export type PlanDay = {
   alertas?: PlanAlerta[]
   /** Frase cálida del día (IA si hay API key; si no, resumen por reglas). */
   narrative?: string | null
+  /** Firmas HMAC del servidor: cabecera (slug, municipio, subregión, plato) y narrativa. */
+  headSig?: string
+  narrativeSig?: string
 }
 
 export type PlanResponse = {
@@ -198,6 +207,8 @@ export type EnviarRequest = {
   /** Fecha de inicio del viaje (AAAA-MM-DD). Si viene, se adjunta un .ics. */
   fechaInicio?: string | null
   lang?: 'es' | 'en'
+  /** Token de Cloudflare Turnstile (obligatorio si TURNSTILE_SECRET_KEY está configurada). */
+  turnstileToken?: string | null
 }
 
 export type EnviarResponse = {

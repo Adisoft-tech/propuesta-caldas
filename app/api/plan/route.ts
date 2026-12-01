@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server'
 import https from 'node:https'
+import tls from 'node:tls'
+import { GLOBALSIGN_RSA_OV_SSL_CA_2018 } from '@/lib/certs/esnatural'
+import { firmarPlan, secretoFirma } from '@/lib/firma'
+import { ipDe, limitar } from '@/lib/ratelimit'
 import type { PlanRequest, PlanResponse, PlanDay, PlanItem, PlanComercio, PlanAlerta } from '@/lib/plan'
 import { buildShareText } from '@/lib/plan'
 import {
@@ -38,19 +42,21 @@ import {
  *   - `zonas` mezcla municipios (ej. manizales=13) y regiones (occidente=9, norte=11…);
  *     un ítem suele tener [municipioId, regionId].
  *
- * SSL: el host tiene la cadena de certificados incompleta ("unable to verify the
- * first certificate"). curl funciona pero fetch de Node falla. Al ser una API
- * PÚBLICA de gobierno y SOLO LECTURA, usamos un dispatcher undici que no verifica
- * el certificado ÚNICAMENTE para estas llamadas GET. No se envían credenciales.
+ * SSL: el host no envía el certificado intermedio ("unable to verify the first
+ * certificate"). En vez de desactivar la verificación, el agente HTTPS confía en
+ * las raíces de Node + ese intermedio empaquetado (lib/certs/esnatural.ts). Si la
+ * cadena no valida, la consulta falla y se sirve lo último que haya en caché.
  * ==========================================================================*/
 
 export const runtime = 'nodejs'
 
 const API = 'https://esnatural.caldas.gov.co/wp-json/wp/v2'
 
-// Ver nota SSL arriba. Agente https de Node que NO verifica la cadena de
-// certificados, usado SOLO para estos GET públicos de gobierno (sin credenciales).
-const insecureAgent = new https.Agent({ rejectUnauthorized: false })
+// Ver nota SSL arriba: cadena fijada = raíces de Node + intermedio de GlobalSign.
+const esnaturalAgent = new https.Agent({
+  ca: [...tls.rootCertificates, GLOBALSIGN_RSA_OV_SSL_CA_2018],
+  keepAlive: true,
+})
 
 /* --- Mapa municipio(slug del demo) → id de taxonomía `zonas` (verificado) --- */
 const ZONA_ID: Record<string, number> = {
@@ -115,7 +121,7 @@ const TTL = 3600_000
 
 function httpsGetJson(url: string): Promise<WpItem[]> {
   return new Promise((resolve, reject) => {
-    const r = https.get(url, { agent: insecureAgent, headers: { accept: 'application/json' } }, (res) => {
+    const r = https.get(url, { agent: esnaturalAgent, headers: { accept: 'application/json' } }, (res) => {
       if ((res.statusCode ?? 0) >= 400) {
         res.resume()
         reject(new Error(`WP ${url} → ${res.statusCode}`))
@@ -140,9 +146,15 @@ function httpsGetJson(url: string): Promise<WpItem[]> {
 async function wpGet(path: string): Promise<WpItem[]> {
   const hit = cache.get(path)
   if (hit && Date.now() - hit.at < TTL) return hit.data
-  const data = await httpsGetJson(`${API}${path}`)
-  cache.set(path, { at: Date.now(), data })
-  return data
+  try {
+    const data = await httpsGetJson(`${API}${path}`)
+    cache.set(path, { at: Date.now(), data })
+    return data
+  } catch (e) {
+    // Catálogo caído o cadena TLS inválida: se degrada a la copia vencida, nunca a inseguro.
+    if (hit) return hit.data
+    throw e
+  }
 }
 
 /* --- Mapa municipio(slug) → id de REGIÓN (taxonomía `zonas`) para secuenciar
@@ -620,6 +632,15 @@ function ordenarPorCercania(slugs: string[]): string[] {
 
 /* ------------------------------------------------------------------- POST */
 export async function POST(req: Request) {
+  const rl = await limitar('planIpMin', ipDe(req))
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: 'Demasiadas solicitudes. Intenta de nuevo en un momento.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } },
+    )
+  }
+  const secret = secretoFirma()
+
   let body: PlanRequest
   try {
     body = (await req.json()) as PlanRequest
@@ -791,7 +812,7 @@ export async function POST(req: Request) {
         days, usedInterests: intereses, note: null, intro: null, shareText: '', mapsAllUrl: '', mapsEmbedUrl: '',
         aiNarrative: false, ruta: ruta?.id ?? null,
       }
-      return NextResponse.json(payload)
+      return NextResponse.json(secret ? firmarPlan(payload, secret) : payload)
     }
 
     if (!note && days.every((dd) => dd.items.length === 0)) {
@@ -886,7 +907,7 @@ export async function POST(req: Request) {
       ruta: ruta?.id ?? null,
       avisosSilver: avisos.size ? [...avisos] : undefined,
     }
-    return NextResponse.json(payload)
+    return NextResponse.json(secret ? firmarPlan(payload, secret) : payload)
   } catch (e) {
     return NextResponse.json(
       { error: 'No pudimos consultar el catálogo en este momento.', detail: String(e) },
