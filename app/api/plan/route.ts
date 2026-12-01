@@ -1,9 +1,12 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { createHash } from 'node:crypto'
 import https from 'node:https'
 import tls from 'node:tls'
 import { GLOBALSIGN_RSA_OV_SSL_CA_2018 } from '@/lib/certs/esnatural'
 import { firmarPlan, secretoFirma } from '@/lib/firma'
 import { ipDe, limitar } from '@/lib/ratelimit'
+import { almacenDisponible, guardarJson, leerJson } from '@/lib/almacen'
 import type { PlanRequest, PlanResponse, PlanDay, PlanItem, PlanComercio, PlanAlerta } from '@/lib/plan'
 import { buildShareText } from '@/lib/plan'
 import {
@@ -45,7 +48,8 @@ import {
  * SSL: el host no envía el certificado intermedio ("unable to verify the first
  * certificate"). En vez de desactivar la verificación, el agente HTTPS confía en
  * las raíces de Node + ese intermedio empaquetado (lib/certs/esnatural.ts). Si la
- * cadena no valida, la consulta falla y se sirve lo último que haya en caché.
+ * cadena no valida, la consulta falla y se sirve lo último que haya en caché
+ * (memoria de la instancia o, si no hay, el snapshot del almacén; ver wpGet).
  * ==========================================================================*/
 
 export const runtime = 'nodejs'
@@ -119,6 +123,52 @@ type CacheEntry = { at: number; data: WpItem[] }
 const cache = new Map<string, CacheEntry>()
 const TTL = 3600_000
 
+/* --- Snapshot del catálogo en el almacén (TER-40) ---------------------------
+ * La caché en memoria se pierde entre instancias. Por eso, cada vez que una
+ * consulta sale bien se guarda su respuesta en el almacén (clave = path). Si
+ * esnatural cae y esta instancia no tiene copia en memoria, se sirve ese
+ * snapshot y el plan lleva un aviso visible con la fecha de la copia.
+ * Para no escribir en cada petición, cada instancia solo reescribe un path si
+ * su contenido cambió o si su última escritura tiene más de 24 h. */
+type Snapshot = { path: string; guardadoEn: string; data: WpItem[] }
+const claveSnapshot = (p: string) => `esnatural/${createHash('sha256').update(p).digest('hex').slice(0, 40)}.json`
+const escrito = new Map<string, { hash: string; at: number }>()
+const UN_DIA = 86_400_000
+
+function guardarSnapshot(p: string, data: WpItem[]) {
+  if (!almacenDisponible()) return
+  const hash = createHash('sha256').update(JSON.stringify(data)).digest('hex')
+  const prev = escrito.get(p)
+  if (prev && prev.hash === hash && Date.now() - prev.at < UN_DIA) return
+  escrito.set(p, { hash, at: Date.now() })
+  const snap: Snapshot = { path: p, guardadoEn: new Date().toISOString(), data }
+  // Después de responder: la escritura no demora el plan.
+  after(async () => {
+    if (!(await guardarJson(claveSnapshot(p), snap))) escrito.delete(p)
+  })
+}
+
+/* Por petición: fecha de la copia más antigua del catálogo que se usó (si alguna). */
+const usoSnapshot = new AsyncLocalStorage<{ masAntiguo: string | null }>()
+
+async function leerSnapshot(p: string): Promise<WpItem[] | null> {
+  const snap = await leerJson<Snapshot>(claveSnapshot(p))
+  if (!snap || snap.path !== p || !Array.isArray(snap.data)) return null
+  const ctx = usoSnapshot.getStore()
+  if (ctx && (!ctx.masAntiguo || snap.guardadoEn < ctx.masAntiguo)) ctx.masAntiguo = snap.guardadoEn
+  return snap.data
+}
+
+/** Aviso para el usuario cuando el plan se armó con la copia guardada del catálogo. */
+function avisoSnapshot(iso: string, lang: 'es' | 'en'): string {
+  const fecha = new Date(iso).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-CO', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota',
+  })
+  return lang === 'en'
+    ? `The Caldas es Natural catalog didn't respond, so we used the last saved copy from ${fecha}. Some listings may have changed since then.`
+    : `El catálogo de Caldas es Natural no respondió; usamos la última copia guardada del ${fecha}. Algunas fichas pueden haber cambiado desde entonces.`
+}
+
 function httpsGetJson(url: string): Promise<WpItem[]> {
   return new Promise((resolve, reject) => {
     const r = https.get(url, { agent: esnaturalAgent, headers: { accept: 'application/json' } }, (res) => {
@@ -149,10 +199,14 @@ async function wpGet(path: string): Promise<WpItem[]> {
   try {
     const data = await httpsGetJson(`${API}${path}`)
     cache.set(path, { at: Date.now(), data })
+    if (Array.isArray(data)) guardarSnapshot(path, data)
     return data
   } catch (e) {
     // Catálogo caído o cadena TLS inválida: se degrada a la copia vencida, nunca a inseguro.
     if (hit) return hit.data
+    // Sin copia en esta instancia: última respuesta buena guardada en el almacén.
+    const snap = await leerSnapshot(path)
+    if (snap) return snap
     throw e
   }
 }
@@ -354,11 +408,14 @@ async function alertaVolcan(): Promise<PlanAlerta> {
     tipo: 'volcan',
     nivel: v.nivel,
     titulo: `Volcán Nevado del Ruiz · alerta ${info.etiqueta}`,
-    texto: `${info.significado} Consulta el boletín semanal del SGC antes de ir.`,
+    texto: v.vigente
+      ? `${info.significado} Consulta el boletín semanal del SGC antes de ir.`
+      : `${info.significado} Ojo: esta es la última lectura verificada (boletín del ${v.fechaBoletin}) y tiene más de 9 días, así que puede no reflejar el estado actual. Consulta el boletín más reciente del SGC antes de ir.`,
     fuente: v.fuente,
     url: v.urlBoletin,
     fecha: v.fechaBoletin,
-    enVivo: v.enVivo,
+    enVivo: v.vigente,
+    vigente: v.vigente,
   }
 }
 
@@ -632,6 +689,11 @@ function ordenarPorCercania(slugs: string[]): string[] {
 
 /* ------------------------------------------------------------------- POST */
 export async function POST(req: Request) {
+  // Contexto por petición para saber si el plan usó la copia guardada del catálogo.
+  return usoSnapshot.run({ masAntiguo: null }, () => armarPlan(req))
+}
+
+async function armarPlan(req: Request) {
   const rl = await limitar('planIpMin', ipDe(req))
   if (!rl.ok) {
     return NextResponse.json(
@@ -806,11 +868,15 @@ export async function POST(req: Request) {
       })
     }
 
+    // ¿Se armó con la copia guardada del catálogo? Aviso visible para el usuario.
+    const snapshotDe = usoSnapshot.getStore()?.masAntiguo ?? null
+    const avisoCatalogo = snapshotDe ? avisoSnapshot(snapshotDe, lang) : undefined
+
     // Regenerar un solo día: no hace falta narrativa, impacto ni mapa.
     if (regen) {
       const payload: PlanResponse = {
         days, usedInterests: intereses, note: null, intro: null, shareText: '', mapsAllUrl: '', mapsEmbedUrl: '',
-        aiNarrative: false, ruta: ruta?.id ?? null,
+        aiNarrative: false, ruta: ruta?.id ?? null, avisoCatalogo,
       }
       return NextResponse.json(firmarPlan(payload, secret))
     }
@@ -906,6 +972,7 @@ export async function POST(req: Request) {
       days, usedInterests: intereses, note, intro, shareText, mapsAllUrl, mapsEmbedUrl, aiNarrative, impacto,
       ruta: ruta?.id ?? null,
       avisosSilver: avisos.size ? [...avisos] : undefined,
+      avisoCatalogo,
     }
     return NextResponse.json(firmarPlan(payload, secret))
   } catch (e) {

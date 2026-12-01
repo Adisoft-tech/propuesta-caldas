@@ -80,7 +80,10 @@ export type PlanAlerta = {
   fuente: string
   url: string
   fecha: string
+  /** true si el boletín tiene 9 días o menos (mismo valor que `vigente`). */
   enVivo: boolean
+  /** false si la última lectura válida del SGC tiene más de 9 días (TER-40). */
+  vigente?: boolean
   /** Firma HMAC del servidor (lib/firma.ts). */
   sig?: string
 }
@@ -196,6 +199,9 @@ export type PlanResponse = {
   ruta?: string | null
   /** Avisos del motor sobre las preferencias silver (qué no se pudo cumplir). */
   avisosSilver?: ('movilidad-relajada' | 'traslado-largo')[]
+  /** Aviso para el usuario (en su idioma) cuando el catálogo de esnatural no
+   *  respondió y el plan se armó con la última copia guardada (TER-40). */
+  avisoCatalogo?: string
 }
 
 /* --------------------- Envío del itinerario aprobado por correo -------------- */

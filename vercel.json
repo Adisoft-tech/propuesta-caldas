@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "sgc-boletin-volcan": {
+      "schedule": "0 6 * * *",
+      "timezone": "America/Bogota",
+      "path": "/api/cron/sgc",
+      "requestMethod": "GET"
+    }
+  }
+}

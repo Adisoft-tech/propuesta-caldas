@@ -149,7 +149,7 @@ const t = {
     editHintCambios: 'Estás editando: quita, agrega, sube o baja fichas, o mueve días. Puedes deshacer.',
     alertaFuente: 'Fuente',
     alertaEnVivo: 'boletín vigente',
-    alertaRespaldo: 'última lectura verificada',
+    alertaRespaldo: 'última lectura verificada; puede no estar vigente',
     /* --- Editar itinerario --- */
     editItinerary: 'Editar itinerario',
     editDone: 'Listo',
@@ -286,7 +286,7 @@ const t = {
     editHintCambios: 'You are editing: remove, add, move listings up or down, or move days. You can undo.',
     alertaFuente: 'Source',
     alertaEnVivo: 'current bulletin',
-    alertaRespaldo: 'last verified reading',
+    alertaRespaldo: 'last verified reading; may be out of date',
     /* --- Edit itinerary --- */
     editItinerary: 'Edit itinerary',
     editDone: 'Done',
@@ -1739,19 +1739,29 @@ function Result({
           body: JSON.stringify({ ...profile, ruta: null, lang, regen: { slug: day.slug, n: day.n, excluir } }),
         })
         if (!res.ok) throw new Error(String(res.status))
-        const nd = ((await res.json()) as PlanResponse).days[0]
+        const resp = (await res.json()) as PlanResponse
+        const nd = resp.days[0]
         if (!nd || nd.items.length === 0) {
           setRegenMsg({ n: day.n, text: X.regenVacio })
         } else {
-          mutateDay(day.n, (d) => ({
-            ...d,
-            items: nd.items,
-            comer: nd.comer,
-            dormir: nd.dormir,
-            opciones: nd.opciones,
-            alertas: nd.alertas,
-            narrative: null,
-            logistica: nd.logistica ? { ...nd.logistica, traslado: d.logistica?.traslado ?? null } : d.logistica,
+          commit((prev) => ({
+            ...prev,
+            // Si el día se rearmó con la copia guardada del catálogo, se conserva el aviso.
+            avisoCatalogo: resp.avisoCatalogo ?? prev.avisoCatalogo,
+            days: prev.days.map((d) =>
+              d.n === day.n
+                ? {
+                    ...d,
+                    items: nd.items,
+                    comer: nd.comer,
+                    dormir: nd.dormir,
+                    opciones: nd.opciones,
+                    alertas: nd.alertas,
+                    narrative: null,
+                    logistica: nd.logistica ? { ...nd.logistica, traslado: d.logistica?.traslado ?? null } : d.logistica,
+                  }
+                : d,
+            ),
           }))
         }
       } catch {
@@ -1760,7 +1770,7 @@ function Result({
         setRegenN(null)
       }
     },
-    [profile, lang, regenN, mutateDay, X],
+    [profile, lang, regenN, commit, X],
   )
 
   useEffect(() => {
@@ -1974,6 +1984,11 @@ function Result({
 
               {draft.impacto && <ImpactoPanel impacto={draft.impacto} T={T} />}
 
+              {draft.avisoCatalogo && (
+                <p role="status" className="flex items-start gap-1.5 rounded-xl border border-[#E8871E]/30 bg-[#E8871E]/[0.08] px-3 py-2 text-[0.78rem] leading-snug text-[#6B3A08]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {draft.avisoCatalogo}
+                </p>
+              )}
               {draft.note && (
                 <p className="rounded-xl border border-accent/15 bg-accent/[0.05] px-3 py-2 text-[0.8rem] leading-snug text-cloud/80">
                   {draft.note}

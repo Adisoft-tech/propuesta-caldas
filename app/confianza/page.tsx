@@ -159,7 +159,7 @@ export default async function Page() {
                   Alerta {infoVolcan.etiqueta}
                 </span>
                 <span className="rounded-full bg-black/[0.05] px-2.5 py-1 text-[0.68rem] font-semibold text-cloud/65">
-                  {volcan.enVivo ? 'Boletín vigente' : 'Última lectura verificada'} · {volcan.fechaBoletin}
+                  {volcan.vigente ? 'Boletín vigente' : 'Última lectura verificada · más de 9 días, puede no estar vigente'} · {volcan.fechaBoletin}
                 </span>
               </div>
               <p className="mt-2 text-[0.8rem] leading-snug text-cloud/75">{infoVolcan.significado}</p>
