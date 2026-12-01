@@ -23,7 +23,6 @@ import {
 } from 'lucide-react'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
 import { buildShareText } from '@/lib/plan'
-import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from './Turnstile'
 import { SILVER_DEFAULT, MAX_TRASLADO_CORTO_MIN, type SilverPrefs } from '@/lib/silver'
 import { TERRITORIO, TERRITORIO_POR_SLUG, traslado, fmtMin } from '@/lib/territorio'
 import { GASTRONOMIA_POR_SLUG } from '@/lib/gastronomia'
@@ -186,7 +185,6 @@ const t = {
     downloadIcs: 'Descargar calendario (.ics)',
     sendErr: 'No pudimos enviar el correo. Inténtalo de nuevo en un momento.',
     sendErrLimite: 'Ya enviamos varios correos desde aquí o a esta dirección. Inténtalo más tarde o descarga el plan.',
-    sendErrCaptcha: 'No pudimos confirmar que eres una persona. Completa la verificación e inténtalo de nuevo.',
     sendErrFirma: 'Este plan cambió desde que lo armamos. Vuelve a armarlo y envíalo de nuevo.',
     emailInvalid: 'Escribe un correo válido.',
     sendAnother: 'Enviar a otro correo',
@@ -324,7 +322,6 @@ const t = {
     downloadIcs: 'Download calendar (.ics)',
     sendErr: 'We could not send the email. Try again in a moment.',
     sendErrLimite: 'We already sent several emails from here or to this address. Try later or download the plan.',
-    sendErrCaptcha: 'We could not confirm you are a person. Complete the check and try again.',
     sendErrFirma: 'This plan changed since we built it. Build it again and resend it.',
     emailInvalid: 'Enter a valid email.',
     sendAnother: 'Send to another email',
@@ -3149,11 +3146,8 @@ function EmailPanel({
   const [fecha, setFecha] = useState('')
   const [touched, setTouched] = useState(false)
   const [send, setSend] = useState<SendState>({ s: 'idle' })
-  const [captcha, setCaptcha] = useState<string | null>(null)
-  const turnstileRef = useRef<TurnstileHandle>(null)
 
   const emailOk = EMAIL_RE.test(email.trim())
-  const captchaPendiente = !!TURNSTILE_SITE_KEY && !captcha
 
   const downloadIcs = (b64: string) => {
     try {
@@ -3184,11 +3178,8 @@ function EmailPanel({
           nombre: nombre.trim() || undefined,
           fechaInicio: hasDates && fecha ? fecha : null,
           lang,
-          turnstileToken: captcha,
         }),
       })
-      // El token de Turnstile es de un solo uso.
-      turnstileRef.current?.reset()
       const data = (await res.json().catch(() => null)) as
         | { ok: boolean; enviado: boolean; reason?: string; ics?: string | null }
         | null
@@ -3341,20 +3332,16 @@ function EmailPanel({
         <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[0.78rem] text-rose-600">
           {send.reason === 'limite'
             ? T.sendErrLimite
-            : send.reason === 'captcha'
-              ? T.sendErrCaptcha
-              : send.reason === 'firma'
-                ? T.sendErrFirma
-                : T.sendErr}
+            : send.reason === 'firma'
+              ? T.sendErrFirma
+              : T.sendErr}
         </p>
       )}
-
-      <Turnstile ref={turnstileRef} lang={lang} onToken={setCaptcha} />
 
       <button
         type="button"
         onClick={submit}
-        disabled={send.s === 'sending' || captchaPendiente}
+        disabled={send.s === 'sending'}
         className="mt-3 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent px-6 py-2.5 text-[0.85rem] font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
       >
         {send.s === 'sending' ? (

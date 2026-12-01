@@ -207,8 +207,6 @@ export type EnviarRequest = {
   /** Fecha de inicio del viaje (AAAA-MM-DD). Si viene, se adjunta un .ics. */
   fechaInicio?: string | null
   lang?: 'es' | 'en'
-  /** Token de Cloudflare Turnstile (obligatorio si TURNSTILE_SECRET_KEY está configurada). */
-  turnstileToken?: string | null
 }
 
 export type EnviarResponse = {

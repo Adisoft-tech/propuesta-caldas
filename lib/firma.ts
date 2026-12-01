@@ -15,15 +15,15 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { PlanAlerta, PlanComercio, PlanDay, PlanItem, PlanResponse } from './plan'
 
-const DEV_SECRET = 'solo-desarrollo-local-no-usar-en-produccion-0000'
-
-/** Secreto de firma. En producción es obligatorio (≥ 32 caracteres); en local
- *  hay uno fijo para que el demo funcione sin configurar nada. */
-export function secretoFirma(): string | null {
-  const s = process.env.PLAN_SIGNING_SECRET
-  if (s && s.length >= 32) return s
-  if (process.env.NODE_ENV !== 'production') return DEV_SECRET
-  return null
+/** Secreto de firma, sin variables nuevas: se deriva de RESEND_API_KEY, que es
+ *  secreta y es justo la que habilita el envío de correos. Sin Resend no sale
+ *  ningún correo (solo se devuelve el .ics a quien lo pidió), así que basta un
+ *  valor fijo. Si se rota la clave de Resend, los planes abiertos se rearman. */
+const SIN_RESEND = 'ruta-confiable:sin-resend:solo-ics'
+export function secretoFirma(): string {
+  const resend = process.env.RESEND_API_KEY
+  if (!resend) return SIN_RESEND
+  return createHmac('sha256', resend).update('ruta-confiable:firma-plan:v1').digest('base64url')
 }
 
 /** JSON con llaves ordenadas (estable ante reordenamientos del cliente).

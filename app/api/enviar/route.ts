@@ -7,7 +7,6 @@ import { MARCA } from '@/lib/marca'
 import { TERRITORIO_POR_SLUG } from '@/lib/territorio'
 import { secretoFirma, verificar } from '@/lib/firma'
 import { claveDestinatario, ipDe, limitar } from '@/lib/ratelimit'
-import { verificarTurnstile } from '@/lib/turnstile'
 
 export const runtime = 'nodejs'
 
@@ -139,10 +138,6 @@ export async function POST(req: Request) {
   if (!rl.ok) return json({ ok: false, enviado: false, reason: 'limite' }, 429, { 'Retry-After': String(rl.retryAfter) })
 
   const secret = secretoFirma()
-  if (!secret) {
-    console.error('[enviar] Falta PLAN_SIGNING_SECRET (≥ 32 caracteres) en producción.')
-    return json({ ok: false, enviado: false, reason: 'config' }, 503)
-  }
 
   // Tamaño acotado: se lee el cuerpo como texto antes de parsearlo.
   if (Number(req.headers.get('content-length') || 0) > MAX_BYTES) {
@@ -185,10 +180,7 @@ export async function POST(req: Request) {
   const key = process.env.RESEND_API_KEY
   if (!key) return json({ ok: true, enviado: false, reason: 'sin-proveedor', ics: icsB64 })
 
-  // A partir de aquí sale un correo real con nuestra marca: desafío humano y cupos.
-  if (!(await verificarTurnstile(body.turnstileToken, ip))) {
-    return json({ ok: false, enviado: false, reason: 'captcha', ics: icsB64 }, 400)
-  }
+  // A partir de aquí sale un correo real con nuestra marca: cupos por IP y por destinatario.
   for (const [regla, clave] of [['correoIpDia', ip], ['correoDestinoDia', claveDestinatario(email)]] as const) {
     const r = await limitar(regla, clave)
     if (!r.ok) {

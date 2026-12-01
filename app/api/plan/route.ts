@@ -812,7 +812,7 @@ export async function POST(req: Request) {
         days, usedInterests: intereses, note: null, intro: null, shareText: '', mapsAllUrl: '', mapsEmbedUrl: '',
         aiNarrative: false, ruta: ruta?.id ?? null,
       }
-      return NextResponse.json(secret ? firmarPlan(payload, secret) : payload)
+      return NextResponse.json(firmarPlan(payload, secret))
     }
 
     if (!note && days.every((dd) => dd.items.length === 0)) {
@@ -907,7 +907,7 @@ export async function POST(req: Request) {
       ruta: ruta?.id ?? null,
       avisosSilver: avisos.size ? [...avisos] : undefined,
     }
-    return NextResponse.json(secret ? firmarPlan(payload, secret) : payload)
+    return NextResponse.json(firmarPlan(payload, secret))
   } catch (e) {
     return NextResponse.json(
       { error: 'No pudimos consultar el catálogo en este momento.', detail: String(e) },
