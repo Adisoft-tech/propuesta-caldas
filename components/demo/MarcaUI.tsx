@@ -27,19 +27,70 @@ export function Atribucion({ lang, className = '' }: { lang: Lang; className?: s
 const ICONO_PROMESA: Record<string, LucideIcon> = { sellos: ShieldCheck, seguridad: Flame, local: HeartHandshake }
 
 /* Portada: propuesta de valor en 5 segundos + las tres promesas + entradas rápidas. */
+/* Viaje guardado en este dispositivo: lo que la persona dejó a medias. */
+export type ResumenViaje = {
+  /** "Ibas en el paso 4 de 8: Compañía." */
+  paso: string
+  /** Respuestas ya dadas, en texto corto. */
+  chips: string[]
+  hayPlan: boolean
+  /** "hace 2 horas" */
+  cuando: string
+  onContinuar: () => void
+  onNuevo: () => void
+}
+
 export function Portada({
-  lang, X, onStart, onSilver, onPickRuta,
+  lang, X, onStart, onSilver, onPickRuta, resume,
 }: {
   lang: Lang
   X: X
   onStart: () => void
   onSilver: () => void
   onPickRuta: (r: Ruta) => void
+  resume?: ResumenViaje | null
 }) {
   const fotos = [IMAGENES['nevado-ruiz'], IMAGENES.chinchina, IMAGENES['laguna-nevados']] as const
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <div className="my-auto w-full space-y-6 py-1 sm:space-y-7">
+        {resume && (
+          <section
+            aria-label={X.resumeTitulo}
+            className="rounded-2xl border border-trust/30 bg-trust-tint p-4 text-left shadow-sm sm:p-5"
+          >
+            <h2 className="font-display text-lg leading-tight text-ink sm:text-xl">{X.resumeTitulo}</h2>
+            <p className="mt-1 text-[0.95rem] leading-snug text-ink">
+              {resume.paso} {resume.hayPlan ? X.resumePlan : ''} <span className="text-cloud/80">{X.resumeGuardadoEl(resume.cuando)}</span>
+            </p>
+            {resume.chips.length > 0 && (
+              <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label={X.previewTitulo}>
+                {resume.chips.map((c) => (
+                  <li key={c} className="rounded-full border border-trust/25 bg-white px-2.5 py-1 text-[0.8rem] font-medium text-ink">
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={resume.onContinuar}
+                className="inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-7 py-3 text-base font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+              >
+                {X.resumeContinuar} <ArrowRight className="h-5 w-5" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={resume.onNuevo}
+                className="inline-flex min-h-[52px] cursor-pointer items-center justify-center rounded-full border border-black/15 bg-white px-6 py-3 text-base font-semibold text-ink transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+              >
+                {X.resumeNuevo}
+              </button>
+            </div>
+            <p className="mt-3 text-[0.78rem] leading-snug text-cloud/80">{X.resumeLocal}</p>
+          </section>
+        )}
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8">
           <div className="text-center lg:text-left">
             <p className="inline-flex items-center gap-2 rounded-full bg-trust-tint px-3 py-1 text-[0.72rem] font-bold uppercase tracking-[0.12em] text-trust">

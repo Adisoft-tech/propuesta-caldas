@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
 import { buildShareText } from '@/lib/plan'
-import { SILVER_DEFAULT, MAX_TRASLADO_CORTO_MIN, type SilverPrefs } from '@/lib/silver'
+import { SILVER_DEFAULT, MAX_TRASLADO_CORTO_MIN, sanitizeSilver, type SilverPrefs } from '@/lib/silver'
 import { TERRITORIO, TERRITORIO_POR_SLUG, traslado, fmtMin } from '@/lib/territorio'
 import { GASTRONOMIA_POR_SLUG } from '@/lib/gastronomia'
 import { IMAGENES, FOTO_MUNICIPIO } from '@/lib/imagenes'
@@ -38,7 +38,13 @@ import {
 import { DayLogistica, PausaBloque, SilverMarks, SilverPorQue, SilverStep } from './SilverUI'
 import { MARCA } from '@/lib/marca'
 import Isotipo from '@/components/marca/Isotipo'
-import { Atribucion, Portada } from './MarcaUI'
+import { Atribucion, Portada, type ResumenViaje } from './MarcaUI'
+import ConfirmarDialogo from './ConfirmarUI'
+import {
+  borrarViaje, guardarPlan, guardarProgreso, guardarTextoGrande, leerPlan, leerProgreso, leerTextoGrande,
+  type ProgresoGuardado,
+} from '@/lib/progreso'
+import { empujar, estadoActual, leerEstado, nuevoSid, reemplazar, retroceder } from './historial'
 import ConfianzaResumen from './ConfianzaResumen'
 import PlanParaLlevar from './PlanParaLlevar'
 
@@ -452,6 +458,91 @@ const STEP_LABELS: Record<Step, Loc> = {
   resultado: { es: 'Tu plan', en: 'Your plan' },
 }
 
+/* ---- Guardar el progreso: validación de lo leído del dispositivo ---- */
+const PASOS_VALIDOS = new Set<Step>([
+  'intro', 'intereses', 'dias', 'compania', 'ritmo', 'esfuerzo', 'silver',
+  'alojamiento', 'sabores', 'transporte', 'municipios', 'resultado',
+])
+const PASOS_PREGUNTA = new Set<Step>([...PASOS_VALIDOS].filter((p) => p !== 'intro' && p !== 'resultado'))
+
+type Retomable = { step: Step; path: Step[]; profile: Profile; lang: Lang; t: number }
+
+/* Nada de lo guardado se da por bueno: cada campo se filtra contra las opciones reales. */
+function sanearPerfil(raw: unknown): Profile | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const r = raw as Record<string, unknown>
+  const idsDe = (o: { id: string }[]) => new Set(o.map((x) => x.id))
+  const uno = (v: unknown, ok: Set<string>) => (typeof v === 'string' && ok.has(v) ? v : null)
+  const varios = (v: unknown, ok: Set<string>) =>
+    Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && ok.has(x)))] : []
+  const dias = typeof r.dias === 'number' && Number.isInteger(r.dias) && r.dias >= 1 && r.dias <= 12 ? r.dias : null
+  const compania = uno(r.compania, idsDe(COMPANIA))
+  return {
+    intereses: varios(r.intereses, idsDe(INTERESES)),
+    dias,
+    compania,
+    ritmo: uno(r.ritmo, idsDe(RITMO)),
+    esfuerzo: uno(r.esfuerzo, idsDe(ESFUERZO)),
+    alojamiento: uno(r.alojamiento, idsDe(ALOJAMIENTO)),
+    sabores: uno(r.sabores, idsDe(SABORES)),
+    transporte: uno(r.transporte, idsDe(TRANSPORTE)),
+    municipios: varios(r.municipios, idsDe(MUNICIPIOS)),
+    silver: compania === 'silver' ? sanitizeSilver(r.silver) : null,
+    ruta: typeof r.ruta === 'string' && RUTA_POR_ID[r.ruta] ? r.ruta : null,
+  }
+}
+
+function validarProgreso(g: ProgresoGuardado | null): Retomable | null {
+  if (!g) return null
+  const step = g.step as Step
+  if (!PASOS_VALIDOS.has(step) || step === 'intro') return null
+  const profile = sanearPerfil(g.profile)
+  if (!profile) return null
+  // Un viaje recién abierto, sin respuestas, no merece "continuar".
+  if (step === 'intereses' && profile.intereses.length === 0 && !profile.compania) return null
+  const path = g.path.filter((x): x is Step => PASOS_VALIDOS.has(x as Step))
+  const ok = path.length >= 2 && path[0] === 'intro' && path[path.length - 1] === step && path.slice(1).every((x) => x !== 'intro')
+  return { step, path: ok ? path : ['intro', step], profile, lang: g.lang, t: g.t }
+}
+
+/* Firma estable del perfil (orden fijo de campos): identifica a qué viaje pertenece un plan guardado. */
+const firmaPerfil = (p: Profile) =>
+  JSON.stringify([
+    p.intereses, p.dias, p.compania, p.ritmo, p.esfuerzo, p.alojamiento, p.sabores, p.transporte, p.municipios,
+    p.silver ? [p.silver.ritmo, p.silver.movilidad, p.silver.pausas, p.silver.traslados, p.silver.priorizarAcc] : null,
+    p.ruta,
+  ])
+
+/* Respuestas ya dadas, en texto corto, para la tarjeta "Continuar donde quedaste". */
+function resumenPerfil(p: Profile, lang: Lang, X: X): string[] {
+  const short = (l: string) => l.split(' · ')[0]!.split(' (')[0]!
+  const lab = (opts: Opcion[], id: string | null) => {
+    const o = opts.find((x) => x.id === id)
+    return o ? short(o.label[lang]) : null
+  }
+  const out: string[] = []
+  const its = INTERESES.filter((i) => p.intereses.includes(i.id)).map((i) => i.label[lang])
+  if (its.length) out.push(its.join(', '))
+  if (p.dias != null) out.push(X.resumenDias(p.dias))
+  const c = p.compania === 'silver' ? X.silverChip : lab(COMPANIA, p.compania)
+  if (c) out.push(c)
+  for (const [opts, id] of [[RITMO, p.ritmo], [ESFUERZO, p.esfuerzo], [ALOJAMIENTO, p.alojamiento], [SABORES, p.sabores], [TRANSPORTE, p.transporte]] as const) {
+    const l = lab(opts, id)
+    if (l) out.push(l)
+  }
+  if (p.municipios.length) out.push(X.resumenMunis(p.municipios.length))
+  return out
+}
+
+function haceCuanto(t: number, lang: Lang): string {
+  const min = Math.max(1, Math.round((Date.now() - t) / 60000))
+  const rtf = new Intl.RelativeTimeFormat(lang === 'es' ? 'es-CO' : 'en', { numeric: 'auto' })
+  if (min < 60) return rtf.format(-min, 'minute')
+  const h = Math.round(min / 60)
+  if (h < 24) return rtf.format(-h, 'hour')
+  return rtf.format(-Math.round(h / 24), 'day')
+}
+
 /* Icono por tipo de ficha del catálogo. */
 const KIND_ICON: Record<PlanItem['kind'], LucideIcon> = {
   experiencia: Compass,
@@ -486,18 +577,117 @@ export default function DemoExperience() {
   const X = tx[lang]
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const go = useCallback((s: Step) => {
+  /* Viaje guardado en este dispositivo ("Continuar donde quedaste") y confirmación de reinicio. */
+  const [guardado, setGuardado] = useState<Retomable | null>(null)
+  const [confirmar, setConfirmar] = useState(false)
+
+  /* Historial del navegador: cada paso que se avanza agrega UNA entrada, así el botón
+     Atrás del sistema (o el gesto Atrás de Android) vuelve a la pregunta anterior en vez
+     de salir del sitio. `pathRef[d]` es el paso de la entrada de profundidad `d`. */
+  const sidRef = useRef('')
+  const depthRef = useRef(0)
+  const pathRef = useRef<Step[]>(['intro'])
+  const limpiandoRef = useRef(false)
+  const iniciadoRef = useRef(false)
+
+  /* Muestra un paso SIN tocar el historial (lo usan popstate y los respaldos). El paso de
+     swipe no guarda posición: al volver a él se reinicia desde el principio, por eso se
+     limpian los intereses para no duplicarlos. */
+  const aplicar = useCallback((s: Step) => {
+    if (s === 'intereses') setProfile((p) => (p.intereses.length ? { ...p, intereses: [] } : p))
     setStep(s)
     setNav((n) => n + 1)
   }, [])
 
+  const go = useCallback((s: Step) => {
+    const d = depthRef.current + 1
+    pathRef.current = [...pathRef.current.slice(0, d), s]
+    depthRef.current = d
+    empujar((sidRef.current ||= nuevoSid()), s, d)
+    setStep(s)
+    setNav((n) => n + 1)
+  }, [])
+
+  /* Borra todo lo del viaje (dispositivo y pantalla) y vuelve a la portada. El texto
+     grande es una preferencia, no parte del viaje: se conserva. */
   const reset = useCallback(() => {
+    borrarViaje()
+    setGuardado(null)
     setProfile(EMPTY)
-    go('intro')
-  }, [go])
+    const d = depthRef.current
+    depthRef.current = 0
+    pathRef.current = ['intro']
+    setStep('intro')
+    setNav((n) => n + 1)
+    if (d > 0) retroceder(d) // vuelve a la entrada base: Atrás desde la portada sale del sitio, como debe
+  }, [])
+
+  /* Pide confirmación antes de borrar: solo si hay algo que perder. */
+  const pedirReinicio = useCallback(() => {
+    if (step === 'intro' && !guardado) return
+    setConfirmar(true)
+  }, [step, guardado])
 
   const steps = stepsFor(profile)
   const qIndex = steps.indexOf(step) // -1 en intro/resultado
+
+  /* Al montar: prepara el historial, y recuerda el tamaño de letra elegido en visitas anteriores. */
+  useEffect(() => {
+    if (iniciadoRef.current) return // StrictMode ejecuta los efectos dos veces
+    iniciadoRef.current = true
+    const sid = (sidRef.current ||= nuevoSid())
+    const previo = estadoActual()
+    if (previo && previo.d > 0) {
+      // Recarga con entradas de la visita anterior: se vuelve a la base para que Atrás no recorra pasos viejos.
+      limpiandoRef.current = true
+      if (!retroceder(previo.d)) {
+        limpiandoRef.current = false
+        reemplazar(sid, 'intro', 0)
+      }
+    } else {
+      reemplazar(sid, 'intro', 0)
+    }
+    const pref = leerTextoGrande()
+    if (pref !== null) {
+      bigTouched.current = true
+      setBig(pref)
+    }
+  }, [])
+
+  /* Atrás / Adelante del navegador y del sistema. */
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const st = leerEstado(e.state)
+      if (!st) return
+      if (st.sid !== sidRef.current) {
+        // Entrada de una visita anterior: solo interesa la base, tras una recarga.
+        if (limpiandoRef.current) {
+          limpiandoRef.current = false
+          depthRef.current = 0
+          pathRef.current = ['intro']
+          reemplazar(sidRef.current, 'intro', 0)
+          aplicar('intro')
+        }
+        return
+      }
+      depthRef.current = st.d
+      const s = (pathRef.current[st.d] ?? st.step) as Step
+      if (PASOS_VALIDOS.has(s)) aplicar(s)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [aplicar])
+
+  /* Guarda el viaje en cada cambio (solo en este dispositivo). */
+  useEffect(() => {
+    if (step === 'intro') return
+    guardarProgreso({ step, path: pathRef.current.slice(0, depthRef.current + 1), profile, lang })
+  }, [step, profile, lang, nav])
+
+  /* En la portada, ofrece retomar lo guardado. */
+  useEffect(() => {
+    if (step === 'intro') setGuardado(validarProgreso(leerProgreso()))
+  }, [step])
 
   /* Texto grande: escala todo el demo (las medidas están en rem). Se activa solo al
      elegir turismo silver, pero la persona puede cambiarlo cuando quiera. */
@@ -516,21 +706,42 @@ export default function DemoExperience() {
     if (nav > 0) panelRef.current?.focus({ preventScroll: true })
   }, [nav])
 
-  /* Vuelve a la pregunta anterior conservando lo ya respondido. El paso de
-     swipe no guarda posición: al volver a él se reinicia desde el principio,
-     por eso limpiamos los intereses para no duplicarlos. */
+  /* Cambiar una respuesta ya dada (chips del perfil): retrocede por el historial hasta ese paso. */
   const jump = useCallback(
     (target: Step) => {
+      const d = depthRef.current
+      const k = pathRef.current.lastIndexOf(target, d - 1)
+      if (k >= 1 && retroceder(d - k)) return
       if (target === 'intereses') setProfile((p) => ({ ...p, intereses: [] }))
       go(target)
     },
     [go],
   )
+
+  /* "Atrás" del encabezado: igual que el botón Atrás del sistema. */
   const stepBack = useCallback(() => {
     const i = steps.indexOf(step)
     if (i <= 0) return
-    jump(steps[i - 1]!)
-  }, [step, steps, jump])
+    const d = depthRef.current
+    if (d > 0 && PASOS_PREGUNTA.has(pathRef.current[d - 1] as Step) && retroceder(1)) return
+    aplicar(steps[i - 1]!)
+  }, [step, steps, aplicar])
+
+  /* "Continuar donde quedaste": restaura respuestas, paso e historial (para que Atrás funcione). */
+  const continuar = useCallback(() => {
+    if (!guardado) return
+    const g = guardado
+    const sid = (sidRef.current ||= nuevoSid())
+    const trayecto = g.path
+    for (let i = 1; i < trayecto.length; i++) empujar(sid, trayecto[i]!, i)
+    pathRef.current = trayecto
+    depthRef.current = trayecto.length - 1
+    setProfile(g.step === 'intereses' ? { ...g.profile, intereses: [] } : g.profile)
+    setLang(g.lang)
+    setStep(g.step)
+    setNav((n) => n + 1)
+    setGuardado(null)
+  }, [guardado])
 
   const pickRuta = useCallback(
     (r: Ruta) => {
@@ -550,9 +761,31 @@ export default function DemoExperience() {
   )
 
   const toggleBig = () => {
+    const next = !big
     bigTouched.current = true
-    setBig((v) => !v)
+    setBig(next)
+    guardarTextoGrande(next)
   }
+
+  /* Tarjeta "Tienes un viaje sin terminar" de la portada. */
+  const resume: ResumenViaje | null =
+    step === 'intro' && guardado
+      ? {
+          paso:
+            guardado.step === 'resultado'
+              ? ''
+              : X.resumePaso(
+                  Math.max(1, stepsFor(guardado.profile).indexOf(guardado.step) + 1),
+                  stepsFor(guardado.profile).length,
+                  STEP_LABELS[guardado.step][lang],
+                ),
+          chips: resumenPerfil(guardado.profile, lang, X),
+          hayPlan: guardado.step === 'resultado',
+          cuando: haceCuanto(guardado.t, lang),
+          onContinuar: continuar,
+          onNuevo: () => setConfirmar(true),
+        }
+      : null
 
   return (
     <div className="relative flex h-[100dvh] w-screen items-center justify-center overflow-hidden p-2 sm:p-4">
@@ -569,7 +802,7 @@ export default function DemoExperience() {
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-black/[0.05] px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <button
             type="button"
-            onClick={reset}
+            onClick={pedirReinicio}
             aria-label={`${MARCA.nombre}: ${T.start}`}
             className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
@@ -595,14 +828,19 @@ export default function DemoExperience() {
             </button>
             <LangToggle lang={lang} onChange={setLang} label={T.langLabel} />
             {step !== 'intro' && (
-              <button
-                type="button"
-                onClick={reset}
-                className="grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-black/[0.08] bg-white text-cloud transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
-                aria-label={T.reset}
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
+              <>
+                {/* Separado de "Texto grande" y con texto visible: un toque por temblor no debe borrar el viaje. */}
+                <span className="mx-1 h-6 w-px bg-black/10" aria-hidden />
+                <button
+                  type="button"
+                  onClick={pedirReinicio}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-3.5 text-[0.82rem] font-semibold text-ink transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+                  aria-label={T.reset}
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden />
+                  <span>{X.reiniciarCorto}</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -639,6 +877,7 @@ export default function DemoExperience() {
                 <Portada
                   lang={lang}
                   X={X}
+                  resume={resume}
                   onStart={() => go('intereses')}
                   onSilver={() => {
                     setProfile({ ...EMPTY, compania: 'silver', silver: SILVER_DEFAULT })
@@ -812,7 +1051,7 @@ export default function DemoExperience() {
                 />
               )}
 
-              {step === 'resultado' && <Result profile={profile} onReset={reset} reduce={!!reduce} lang={lang} T={T} X={X} />}
+              {step === 'resultado' && <Result profile={profile} onReset={pedirReinicio} reduce={!!reduce} lang={lang} T={T} X={X} />}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -824,6 +1063,20 @@ export default function DemoExperience() {
           </div>
         )}
       </div>
+
+      <ConfirmarDialogo
+        open={confirmar}
+        titulo={X.confirmTitulo}
+        texto={X.confirmTexto}
+        si={X.confirmSi}
+        no={X.confirmNo}
+        cerrar={X.cerrar}
+        onSi={() => {
+          setConfirmar(false)
+          reset()
+        }}
+        onNo={() => setConfirmar(false)}
+      />
     </div>
   )
 }
@@ -1644,6 +1897,10 @@ function Result({
   const attemptRef = useRef(-1)
   const rowRef = useRef<HTMLDivElement>(null)
   const approveRef = useRef<HTMLDivElement>(null)
+  /* Plan guardado en el dispositivo: la firma del perfil dice a qué viaje pertenece. */
+  const sig = firmaPerfil(profile)
+  const restoredRef = useRef<Lang | null>(null)
+  const [confirmRuta, setConfirmRuta] = useState(false)
 
   const silverOn = profile.compania === 'silver'
   const prefs: SilverPrefs | null = silverOn ? (profile.silver ?? SILVER_DEFAULT) : null
@@ -1774,10 +2031,27 @@ function Result({
   )
 
   useEffect(() => {
-    // Si cambió el idioma después de editar, se conserva el trabajo del usuario.
-    if (editedRef.current && attemptRef.current === attempt) return
+    // Si cambió el idioma después de editar (o de retomar un plan guardado), se conserva el trabajo del usuario.
+    if ((editedRef.current || restoredRef.current === lang) && attemptRef.current === attempt) return
+    // Al entrar: si hay un plan guardado de ESTE viaje, se retoma (con sus ediciones) en vez de pedirlo de nuevo.
+    if (attemptRef.current === -1 && attempt === 0) {
+      const g = leerPlan<PlanResponse>(sig)
+      if (g && (g.edited || g.lang === lang)) {
+        attemptRef.current = attempt
+        editedRef.current = g.edited
+        restoredRef.current = g.lang
+        setRuta(g.ruta)
+        setState({ status: 'ok', plan: g.draft })
+        setDraft(g.draft)
+        setHistory([])
+        setEditing(false)
+        setActiveDay(1)
+        return
+      }
+    }
     attemptRef.current = attempt
     editedRef.current = false
+    restoredRef.current = null
     let alive = true
     setState({ status: 'loading' })
     const ctrl = new AbortController()
@@ -1811,6 +2085,35 @@ function Result({
     // re-pide para actualizar la narrativa/notas al idioma elegido (salvo que haya ediciones).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, lang])
+
+  /* Guarda el plan (con sus ediciones) en este dispositivo, sin enviarlo a ningún servidor. */
+  useEffect(() => {
+    if (!draft) return
+    const id = setTimeout(() => guardarPlan({ sig, lang, edited: editedRef.current, ruta, draft }), 400)
+    return () => clearTimeout(id)
+  }, [draft, ruta, lang, sig])
+  useEffect(() => {
+    // Si la pestaña pasa a segundo plano (otra app, una llamada), se guarda ya, sin esperar.
+    const volcar = () => {
+      const d = draftRef.current
+      if (d) guardarPlan({ sig, lang, edited: editedRef.current, ruta, draft: d })
+    }
+    const alOcultar = () => {
+      if (document.visibilityState === 'hidden') volcar()
+    }
+    window.addEventListener('pagehide', volcar)
+    document.addEventListener('visibilitychange', alOcultar)
+    return () => {
+      window.removeEventListener('pagehide', volcar)
+      document.removeEventListener('visibilitychange', alOcultar)
+    }
+  }, [sig, lang, ruta])
+
+  /* Quitar la ruta arma un plan nuevo: si hay cambios hechos, primero se pide confirmación. */
+  const quitarRuta = () => {
+    setRuta(null)
+    setAttempt((a) => a + 1)
+  }
 
   /* Día activo según lo que se ve en la fila horizontal (para resaltar la pestaña). */
   const nDays = draft?.days.length ?? 0
@@ -1855,6 +2158,19 @@ function Result({
 
   return (
     <LeyendaProvider open={() => setLegend(true)}>
+      <ConfirmarDialogo
+        open={confirmRuta}
+        titulo={X.confirmRutaTitulo}
+        texto={X.confirmRutaTexto}
+        si={X.confirmRutaSi}
+        no={X.confirmRutaNo}
+        cerrar={X.cerrar}
+        onSi={() => {
+          setConfirmRuta(false)
+          quitarRuta()
+        }}
+        onNo={() => setConfirmRuta(false)}
+      />
       <div className="flex h-full min-h-0 flex-col">
         {/* Encabezado compacto + resumen fijo del viaje */}
         <div className="mb-2 shrink-0 text-center">
@@ -1895,10 +2211,7 @@ function Result({
                   {X.rutaChip(rutaObj.nombre[lang])}
                   <button
                     type="button"
-                    onClick={() => {
-                      setRuta(null)
-                      setAttempt((a) => a + 1)
-                    }}
+                    onClick={() => (editedRef.current ? setConfirmRuta(true) : quitarRuta())}
                     aria-label={X.rutaQuitar}
                     title={X.rutaQuitar}
                     className="ml-0.5 grid h-5 w-5 cursor-pointer place-items-center rounded-full hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
