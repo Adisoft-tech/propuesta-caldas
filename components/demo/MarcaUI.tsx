@@ -41,13 +41,15 @@ export type ResumenViaje = {
 }
 
 export function Portada({
-  lang, X, onStart, onSilver, onPickRuta, resume,
+  lang, X, onStart, onSilver, onPickRuta, onAcompanante, resume,
 }: {
   lang: Lang
   X: X
   onStart: () => void
   onSilver: () => void
   onPickRuta: (r: Ruta) => void
+  /** Quien ayuda a otra persona arma el plan y se lo envía (modo acompañante). */
+  onAcompanante: () => void
   resume?: ResumenViaje | null
 }) {
   const fotos = [IMAGENES['nevado-ruiz'], IMAGENES.chinchina, IMAGENES['laguna-nevados']] as const
@@ -121,6 +123,15 @@ export function Portada({
               </button>
             </div>
             <p className="mt-2.5 text-xs text-cloud/70 sm:text-sm">{X.heroTiempo}</p>
+            <button
+              type="button"
+              onClick={onAcompanante}
+              className="mt-3 inline-flex min-h-[2.75rem] cursor-pointer flex-col items-center justify-center rounded-xl px-3 py-1 text-center text-[0.95rem] font-semibold text-trust underline underline-offset-4 transition hover:bg-trust-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:items-start lg:text-left"
+            >
+              <span>{X.heroAcomp}</span>
+              <span className="text-sm font-normal text-cloud/80 no-underline">{X.heroAcompHint}</span>
+            </button>
+
           </div>
 
           {/* Mosaico de fotos libres (Wikimedia Commons) */}

@@ -57,7 +57,7 @@ const BOTON_SEC =
   'inline-flex min-h-[3rem] cursor-pointer items-center justify-center gap-2 rounded-full border border-accent/30 bg-white px-5 py-2.5 text-[0.95rem] font-semibold text-accent transition hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] disabled:cursor-not-allowed disabled:opacity-60'
 
 export default function EnvioPlan({
-  plan, lang, T, X, openLabel, onOpenPlan,
+  plan, lang, T, X, openLabel, onOpenPlan, onWhatsApp,
 }: {
   plan: PlanResponse
   lang: Lang
@@ -65,6 +65,8 @@ export default function EnvioPlan({
   X: X
   openLabel: string
   onOpenPlan: () => void
+  /** Comparte por WhatsApp con el enlace permanente al plan (flujo de useCompartir). */
+  onWhatsApp: () => void
 }) {
   const uid = useId()
   const id = (k: string) => `${uid}-${k}`
@@ -129,8 +131,6 @@ export default function EnvioPlan({
       /* sin descarga: queda el plan para llevar */
     }
   }
-
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(plan.shareText ?? '')}`
 
   /** Llama a /api/enviar. Sirve para el primer envío y para reenviar. */
   const llamar = async () => {
@@ -234,9 +234,9 @@ export default function EnvioPlan({
             )}{' '}
             {reenvio === 'enviando' ? T.sending : X.envioReenviar}
           </button>
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={BOTON_SEC}>
-            <MessageCircle className="h-5 w-5" aria-hidden /> {X.envioWhatsapp}
-          </a>
+          <button type="button" onClick={onWhatsApp} className={BOTON_SEC}>
+              <MessageCircle className="h-5 w-5" aria-hidden /> {X.envioWhatsapp}
+            </button>
         </div>
 
         <button
@@ -453,9 +453,9 @@ export default function EnvioPlan({
             <button type="button" onClick={onOpenPlan} className={BOTON_SEC}>
               <Printer className="h-5 w-5" aria-hidden /> {openLabel}
             </button>
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={BOTON_SEC}>
+            <button type="button" onClick={onWhatsApp} className={BOTON_SEC}>
               <MessageCircle className="h-5 w-5" aria-hidden /> {X.envioWhatsapp}
-            </a>
+            </button>
           </div>
         </div>
       )}
@@ -468,9 +468,9 @@ export default function EnvioPlan({
             {estado.reason === 'limite' ? T.sendErrLimite : estado.reason === 'firma' ? T.sendErrFirma : T.sendErr}
           </p>
           <p className="mt-1 text-[0.95rem] text-rose-800">{X.envioFalloWhatsapp}</p>
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`${BOTON_SEC} mt-2.5`}>
+          <button type="button" onClick={onWhatsApp} className={`${BOTON_SEC} mt-2.5`}>
             <MessageCircle className="h-5 w-5" aria-hidden /> {X.envioWhatsapp}
-          </a>
+          </button>
         </div>
       )}
 

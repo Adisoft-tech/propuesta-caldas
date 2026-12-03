@@ -84,6 +84,30 @@ export default function Page() {
           </li>
         </ul>
 
+        <h2 id="enlace" className={`${H2} scroll-mt-6`}>Cuando compartes tu plan por WhatsApp</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-6">
+          <li className={LI}>
+            <b>El mensaje lo envías tú</b> desde tu WhatsApp, y tú eliges a quién. Nosotros no vemos a quién se lo mandas ni
+            guardamos su número.
+          </li>
+          <li className={LI}>
+            <b>Guardamos una copia del plan</b> (los lugares, los avisos de seguridad y el comercio local), para que se pueda
+            abrir desde el enlace. No lleva tu correo, tu nombre ni el de quien viaja, ni teléfonos.
+          </li>
+          <li className={LI}>
+            <b>Cualquiera que tenga el enlace puede ver el plan.</b> No pide registro. Por eso, compártelo solo con quien
+            quieras. Los buscadores no deberían listarlo.
+          </li>
+          <li className={LI}>
+            <b>Todavía no se borra solo.</b> La copia se conserva hasta que la borremos a mano. Si quieres que quitemos una,
+            escríbenos con el enlace a hello@adisoftco.com.
+          </li>
+          <li className={LI}>
+            <b>El nombre de quien viaja</b> (en el modo acompañante) solo sirve para saludar en el mensaje de WhatsApp. Se
+            queda en tu dispositivo y no se envía al servidor.
+          </li>
+        </ul>
+
         <h2 className={H2}>Cookies y análisis</h2>
         <p className={P}>
           Este demo no usa cookies ni herramientas de análisis de visitas. Como en cualquier sitio, el servicio de alojamiento

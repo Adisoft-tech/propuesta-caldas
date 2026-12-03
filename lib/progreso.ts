@@ -21,6 +21,7 @@ export const VIDA_MS = 7 * 24 * 60 * 60 * 1000
 const K_PROGRESO = 'rc.progreso.v1'
 const K_PLAN = 'rc.plan.v1'
 const K_TEXTO = 'rc.texto-grande.v1'
+const K_ACOMP = 'rc.acompanante.v1'
 
 function almacen(): Storage | null {
   try {
@@ -135,10 +136,24 @@ export const guardarPlan = <P>(p: PlanGuardado<P>) =>
 
 export const borrarPlan = () => borrar(K_PLAN)
 
+/* --------------------------------------------------- modo acompañante */
+/** Quien arma el plan para otra persona (TER-55). Solo en este dispositivo; el nombre nunca viaja al servidor. */
+export type Acompanante = { on: boolean; nombre: string }
+
+export function leerAcompanante(): Acompanante | null {
+  const r = leerJSON(K_ACOMP)
+  if (!r) return null
+  return { on: r.on === true, nombre: typeof r.nombre === 'string' ? r.nombre.slice(0, 30) : '' }
+}
+
+export const guardarAcompanante = (a: Acompanante) => escribirJSON(K_ACOMP, { on: a.on, nombre: a.nombre.slice(0, 30) })
+export const borrarAcompanante = () => borrar(K_ACOMP)
+
 /** Borra todo lo del viaje (no toca la preferencia de tamaño de letra). */
 export function borrarViaje() {
   borrarProgreso()
   borrarPlan()
+  borrarAcompanante()
 }
 
 /* ------------------------------------------------ preferencia: texto grande */

@@ -18,7 +18,7 @@ import {
   Gauge, Clock, Star, Briefcase, TrendingUp, Database,
   Activity, Zap, Feather, Mountain, TreePine, Shuffle, Cookie, Sparkles, Car, Bus,
   Pencil, Plus, Trash2, Mail, Download, Send, CalendarCheck, Loader2, Accessibility, ShieldCheck, Flame,
-  Type, Undo2, ArrowUp, ArrowDown, RefreshCw, Lightbulb, Sofa, Route as RouteIcon, Printer,
+  Type, Undo2, ArrowUp, ArrowDown, RefreshCw, Lightbulb, Sofa, Route as RouteIcon, Printer, LoaderCircle,
   type LucideIcon,
 } from 'lucide-react'
 import type { PlanResponse, PlanItem, PlanDay, PlanComercio, PlanImpacto } from '@/lib/plan'
@@ -41,8 +41,11 @@ import Isotipo from '@/components/marca/Isotipo'
 import { Atribucion, Portada, type ResumenViaje } from './MarcaUI'
 import ConfirmarDialogo from './ConfirmarUI'
 import EnvioPlan from './EnvioPlan'
+import AyudaHumana from './AyudaHumana'
+import { useCompartir } from './useCompartir'
 import {
-  borrarViaje, guardarPlan, guardarProgreso, guardarTextoGrande, leerPlan, leerProgreso, leerTextoGrande,
+  borrarAcompanante, borrarViaje, guardarAcompanante, guardarPlan, guardarProgreso, guardarTextoGrande, leerAcompanante, leerPlan,
+  leerProgreso, leerTextoGrande, type Acompanante,
   type ProgresoGuardado,
 } from '@/lib/progreso'
 import { empujar, estadoActual, leerEstado, nuevoSid, reemplazar, retroceder } from './historial'
@@ -611,8 +614,17 @@ export default function DemoExperience() {
 
   /* Borra todo lo del viaje (dispositivo y pantalla) y vuelve a la portada. El texto
      grande es una preferencia, no parte del viaje: se conserva. */
+  /* Modo acompañante (TER-55): quien ayuda llena el cuestionario y le envía el plan a quien viaja. Solo en el dispositivo. */
+  const [acomp, setAcomp] = useState<Acompanante>({ on: false, nombre: '' })
+  const cambiarAcomp = useCallback((next: Acompanante) => {
+    setAcomp(next)
+    if (next.on) guardarAcompanante(next)
+    else borrarAcompanante()
+  }, [])
+
   const reset = useCallback(() => {
     borrarViaje()
+    setAcomp({ on: false, nombre: '' })
     setGuardado(null)
     setProfile(EMPTY)
     const d = depthRef.current
@@ -653,6 +665,8 @@ export default function DemoExperience() {
       bigTouched.current = true
       setBig(pref)
     }
+    const a = leerAcompanante()
+    if (a?.on) setAcomp(a)
   }, [])
 
   /* Atrás / Adelante del navegador y del sistema. */
@@ -827,6 +841,7 @@ export default function DemoExperience() {
             >
               <Type className="h-4 w-4" />
             </button>
+            <AyudaHumana lang={lang} variante="icono" />
             <LangToggle lang={lang} onChange={setLang} label={T.langLabel} />
             {step !== 'intro' && (
               <>
@@ -858,6 +873,22 @@ export default function DemoExperience() {
           />
         )}
 
+        {/* Modo acompañante: se nota mientras se responde */}
+        {acomp.on && qIndex >= 0 && (
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-trust/20 bg-trust-tint px-4 py-1.5 sm:px-6">
+            <p className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
+              <Users className="h-4 w-4 shrink-0 text-trust" aria-hidden /> <span className="min-w-0">{X.acompBanner}</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => cambiarAcomp({ on: false, nombre: '' })}
+              className="min-h-[2.75rem] shrink-0 cursor-pointer text-sm font-semibold text-trust underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {X.acompBannerSalir}
+            </button>
+          </div>
+        )}
+
         {/* Vista previa viva del perfil: lo ya respondido, tocable para cambiarlo */}
         {qIndex > 0 && <ProfilePreview profile={profile} step={step} lang={lang} X={X} onJump={jump} />}
 
@@ -886,6 +917,10 @@ export default function DemoExperience() {
                     go('intereses')
                   }}
                   onPickRuta={pickRuta}
+                  onAcompanante={() => {
+                    cambiarAcomp({ on: true, nombre: '' })
+                    go('intereses')
+                  }}
                 />
               )}
 
@@ -1052,7 +1087,18 @@ export default function DemoExperience() {
                 />
               )}
 
-              {step === 'resultado' && <Result profile={profile} onReset={pedirReinicio} reduce={!!reduce} lang={lang} T={T} X={X} />}
+              {step === 'resultado' && (
+                <Result
+                  profile={profile}
+                  onReset={pedirReinicio}
+                  reduce={!!reduce}
+                  lang={lang}
+                  T={T}
+                  X={X}
+                  acomp={acomp}
+                  onAcomp={cambiarAcomp}
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -1869,6 +1915,8 @@ function Result({
   lang,
   T,
   X,
+  acomp,
+  onAcomp,
 }: {
   profile: Profile
   onReset: () => void
@@ -1876,10 +1924,11 @@ function Result({
   lang: Lang
   T: Dict
   X: X
+  acomp: Acompanante
+  onAcomp: (a: Acompanante) => void
 }) {
   const [state, setState] = useState<FetchState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [copied, setCopied] = useState(false)
   /* Copia editable del plan: el usuario puede agregar / cambiar / quitar / reordenar. */
   const [draft, setDraft] = useState<PlanResponse | null>(null)
   const [history, setHistory] = useState<PlanResponse[]>([])
@@ -1908,16 +1957,8 @@ function Result({
 
   /* Texto para compartir: se arma con el plan ACTUAL (incluye las ediciones). */
   const shareText = draft ? buildShareText(draft.days, draft.intro, lang) : ''
-  const onCopy = useCallback(() => {
-    if (!shareText) return
-    navigator.clipboard?.writeText(shareText).then(
-      () => {
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1800)
-      },
-      () => {},
-    )
-  }, [shareText])
+  /* Compartir por WhatsApp con enlace permanente al plan (TER-55). */
+  const compartir = useCompartir({ plan: draft, lang, acompanante: acomp.on, nombreViajero: acomp.nombre })
 
   /* -------- Mutaciones del itinerario (con historial para deshacer) -------- */
   const commit = useCallback((fn: (p: PlanResponse) => PlanResponse) => {
@@ -2424,45 +2465,121 @@ function Result({
                 </div>
               )}
 
-              {/* Acciones del plan */}
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {/* Compartir: WhatsApp primero (TER-55) */}
+              <div className="space-y-3">
+                {acomp.on ? (
+                  <div className="rounded-2xl border border-trust/25 bg-trust-tint px-4 py-4">
+                    <p className="flex items-start gap-2 text-base font-semibold text-ink">
+                      <Users className="mt-0.5 h-5 w-5 shrink-0 text-trust" aria-hidden /> {X.acompTitulo}
+                    </p>
+                    <label htmlFor="acomp-nombre" className="mt-3 block text-base font-semibold text-ink">
+                      {X.acompNombre}
+                    </label>
+                    <p id="acomp-nombre-ayuda" className="mt-0.5 text-sm text-cloud/80">
+                      {X.acompNombreAyuda}
+                    </p>
+                    <input
+                      id="acomp-nombre"
+                      type="text"
+                      autoComplete="off"
+                      maxLength={30}
+                      value={acomp.nombre}
+                      onChange={(e) => onAcomp({ on: true, nombre: e.target.value })}
+                      aria-describedby="acomp-nombre-ayuda"
+                      className="mt-1.5 h-[3.25rem] w-full rounded-xl border-2 border-black/[0.2] bg-white px-4 text-base text-ink outline-none transition focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onAcomp({ on: false, nombre: '' })}
+                      className="mt-1.5 inline-flex min-h-[2.75rem] cursor-pointer items-center text-[0.95rem] font-semibold text-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {X.acompSalir}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onAcomp({ on: true, nombre: '' })}
+                    className="inline-flex min-h-[2.75rem] w-full cursor-pointer items-center justify-center gap-1.5 text-center text-[0.95rem] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Users className="h-4 w-4 shrink-0 text-trust" aria-hidden />
+                    <span>
+                      {X.acompEntrar} <b className="text-trust underline underline-offset-4">{X.acompEntrarBoton}</b>
+                    </span>
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => setLlevar(true)}
-                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-trust px-4 py-2.5 text-[0.85rem] font-semibold text-white shadow-sm transition hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-trust focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+                  onClick={compartir.enviarWhatsApp}
+                  disabled={compartir.estado === 'preparando'}
+                  className="inline-flex min-h-[3.5rem] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#1B7F43] px-6 py-3.5 text-[1.05rem] font-semibold text-white shadow-md transition hover:brightness-95 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B7F43] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
                 >
-                  <Printer className="h-4 w-4" /> {X.llevarBoton}
+                  {compartir.estado === 'preparando' ? (
+                    <LoaderCircle className="h-6 w-6 animate-spin" aria-hidden />
+                  ) : (
+                    <MessageCircle className="h-6 w-6" aria-hidden />
+                  )}
+                  {compartir.estado === 'preparando'
+                    ? X.compartirPreparando
+                    : acomp.on
+                      ? X.compartirWhatsAppOtro
+                      : X.compartirWhatsApp}
                 </button>
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#1B7F43] px-3 py-2.5 text-[0.85rem] font-semibold text-white shadow-sm transition hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B7F43] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
-                >
-                  <Share2 className="h-4 w-4" /> {T.share}
-                </a>
-                <button
-                  type="button"
-                  onClick={onCopy}
-                  aria-label={T.copy}
-                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-accent/30 bg-white px-4 py-2.5 text-[0.85rem] font-semibold text-accent transition hover:border-accent/60 hover:bg-accent/[0.05] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
-                >
-                  {copied ? <Check className="h-4 w-4" strokeWidth={3} /> : <Copy className="h-4 w-4" />}
-                  {copied ? T.copied : T.copy}
-                </button>
-                <a
-                  href={draft.mapsAllUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-3 py-2.5 text-[0.85rem] font-semibold text-cloud/85 transition hover:border-accent/40 hover:text-accent active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
-                >
-                  <Map className="h-4 w-4" /> {T.mapsAll}
-                </a>
+                <p className="text-center text-sm text-cloud/80">{X.compartirAyuda}</p>
+                <div role="status" aria-live="polite">
+                  {compartir.sinEnlace && (
+                    <p className="flex items-start gap-1.5 rounded-xl bg-sun/[0.16] px-3 py-2 text-sm text-[#5C4600]">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {X.compartirSinEnlace}
+                    </p>
+                  )}
+                </div>
+
+                {/* Acciones secundarias, juntas */}
+                <div role="group" aria-label={X.otrasFormas} className="rounded-2xl border border-black/[0.08] bg-white px-3 py-3">
+                  <p className="px-1 pb-2 text-sm font-semibold text-cloud/85">{X.otrasFormas}</p>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <button
+                      type="button"
+                      onClick={() => setLlevar(true)}
+                      className="inline-flex min-h-[3rem] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-trust/40 bg-white px-3 py-2.5 text-[0.9rem] font-semibold text-trust transition hover:bg-trust-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-trust"
+                    >
+                      <Printer className="h-4 w-4 shrink-0" aria-hidden /> {X.guardarCelular}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={compartir.copiarEnlace}
+                      disabled={compartir.estado === 'preparando'}
+                      className="inline-flex min-h-[3rem] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-accent/30 bg-white px-3 py-2.5 text-[0.9rem] font-semibold text-accent transition hover:bg-accent/[0.05] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {compartir.copiado === 'si' ? <Check className="h-4 w-4 shrink-0" strokeWidth={3} aria-hidden /> : <Copy className="h-4 w-4 shrink-0" aria-hidden />}
+                      {compartir.copiado === 'si' ? X.enlaceCopiado : compartir.copiado === 'error' ? X.enlaceError : X.copiarEnlace}
+                    </button>
+                    <a
+                      href={draft.mapsAllUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[3rem] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-black/[0.12] bg-white px-3 py-2.5 text-[0.9rem] font-semibold text-ink transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <Map className="h-4 w-4 shrink-0" aria-hidden /> {T.mapsAll}
+                    </a>
+                  </div>
+                </div>
+
+                <AyudaHumana lang={lang} />
               </div>
 
               {/* Aprobar y recibir por correo (con calendario opcional) */}
               <div ref={approveRef} id="aprobar" className="scroll-mt-2">
-                <EnvioPlan plan={{ ...draft, shareText }} lang={lang} T={T} X={X} openLabel={X.llevarBoton} onOpenPlan={() => setLlevar(true)} />
+                <EnvioPlan
+                  plan={{ ...draft, shareText }}
+                  lang={lang}
+                  T={T}
+                  X={X}
+                  openLabel={X.llevarBoton}
+                  onOpenPlan={() => setLlevar(true)}
+                  onWhatsApp={compartir.enviarWhatsApp}
+                />
               </div>
 
               <button
