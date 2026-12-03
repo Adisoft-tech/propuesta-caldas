@@ -18,6 +18,10 @@ export const REGLAS = {
   correoIpDia: { max: 10, ms: 86_400_000 },
   /** Correos que puede recibir un mismo destinatario al día. */
   correoDestinoDia: { max: 3, ms: 86_400_000 },
+  /** Portal del prestador: subidas de documentos por IP. */
+  prestadorDocumentosIpMin: { max: 20, ms: 60_000 },
+  /** Portal del prestador: códigos de acceso (OTP) que puede pedir un mismo correo por hora. */
+  prestadorCodigoCorreoHora: { max: 5, ms: 3_600_000 },
 } satisfies Record<string, Regla>
 
 export type NombreRegla = keyof typeof REGLAS

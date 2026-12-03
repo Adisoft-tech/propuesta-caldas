@@ -10,3 +10,6 @@ next-env.d.ts
 
 # Sustituto local del Blob store (lib/almacen.ts, solo desarrollo)
 .almacen-local/
+
+# Datos del portal del prestador en modo local (lib/prestador/repo.local.ts, solo desarrollo)
+.data/
