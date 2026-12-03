@@ -131,28 +131,43 @@ export default function PlanParaLlevar({
   T: { eat: string; stay: string; act: string; dish: string; ops: string; dir: string }
   onClose: () => void
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  /* <dialog> nativo en modo modal: el navegador deja inerte todo lo de detrás, atrapa el
+     Tab dentro del diálogo y cierra con Esc (evento 'close'). Al cerrar, el foco vuelve a
+     quien lo abrió: lo guardamos aquí porque el componente se desmonta sin llamar a close(). */
   useEffect(() => {
-    const prevFocus = document.activeElement as HTMLElement | null
+    const d = dialogRef.current
+    if (!d) return
+    const opener = document.activeElement as HTMLElement | null
+    if (!d.open) d.showModal()
     closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      prevFocus?.focus?.()
+    // El evento 'close' llega en una tarea aparte: si el diálogo ya se reabrió (StrictMode monta,
+    // desmonta y vuelve a montar el efecto) ese evento es del cierre anterior y se ignora.
+    const alCerrar = () => {
+      if (!d.open) onCloseRef.current()
     }
-  }, [onClose])
+    d.addEventListener('close', alCerrar)
+    return () => {
+      d.removeEventListener('close', alCerrar)
+      if (d.open) d.close()
+      if (opener?.isConnected) opener.focus?.()
+    }
+  }, [])
 
   const fecha = new Date().toLocaleDateString(X.locale, { day: 'numeric', month: 'long', year: 'numeric' })
   const res = resumenSellos(plan.days.flatMap(fichasDelDia))
   const munis = [...new Set(plan.days.map((d) => d.municipio))].join(', ')
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-label={X.llevarTitulo}
-      className="print-root fixed inset-0 z-[60] overflow-y-auto bg-white text-ink"
+      lang={lang}
+      className="print-root fixed inset-0 z-[60] m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 bg-white p-0 text-ink backdrop:bg-transparent"
     >
       <div className="no-print sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/10 bg-white/95 px-4 py-2.5 backdrop-blur">
         <p className="flex items-center gap-2 font-display text-[0.95rem]"><Isotipo className="h-7 w-7" /> {MARCA.nombre}</p>
@@ -217,7 +232,7 @@ export default function PlanParaLlevar({
           <Atribucion lang={lang} />
         </footer>
       </article>
-    </div>,
+    </dialog>,
     document.body,
   )
 }

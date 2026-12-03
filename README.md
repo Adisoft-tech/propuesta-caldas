@@ -23,6 +23,18 @@ npm run dev      # http://localhost:3000  (deck del cliente)
 
 Para proyectar: abre en el navegador y presiona **F** para pantalla completa.
 
+### Pruebas de accesibilidad
+
+```bash
+npx playwright install chromium   # una vez
+npm run test:a11y                 # compila, levanta `next start` y corre axe-core + pruebas de teclado
+# con el servidor de desarrollo ya abierto y el Chrome instalado:
+BASE_URL=http://localhost:3000 PW_CHANNEL=chrome npm run test:a11y
+```
+
+Se corren también en GitHub Actions (`.github/workflows/a11y.yml`). Detalle de lo verificado y guion
+para probar con NVDA, VoiceOver y TalkBack: [`docs/accesibilidad-lectores.md`](docs/accesibilidad-lectores.md).
+
 ## Navegación
 
 | Acción | Teclas / gestos |

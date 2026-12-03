@@ -13,3 +13,7 @@ next-env.d.ts
 
 # Datos del portal del prestador en modo local (lib/prestador/repo.local.ts, solo desarrollo)
 .data/
+
+# Playwright (pruebas de accesibilidad)
+test-results/
+playwright-report/

@@ -218,7 +218,7 @@ export default async function Page({ params }: Params) {
   const t = TXT[lang]
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(120%_120%_at_50%_-10%,#FBF7F1_0%,#F4EFE9_55%,#EFE7DB_100%)]">
+    <div lang={lang} className="min-h-screen bg-[radial-gradient(120%_120%_at_50%_-10%,#FBF7F1_0%,#F4EFE9_55%,#EFE7DB_100%)]">
       <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
         <header className="flex items-center gap-2.5">
           <Isotipo className="h-10 w-10" />

@@ -96,7 +96,7 @@ export function Portada({
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8">
           <div className="text-center lg:text-left">
             <p className="inline-flex items-center gap-2 rounded-full bg-trust-tint px-3 py-1 text-[0.72rem] font-bold uppercase tracking-[0.12em] text-trust">
-              <Isotipo className="h-5 w-5" /> {MARCA.nombre} <span className="font-medium normal-case tracking-normal text-trust/80">· {MARCA.por}</span>
+              <Isotipo className="h-5 w-5" /> {MARCA.nombre} <span className="font-medium normal-case tracking-normal text-trust">· {MARCA.por}</span>
             </p>
             <h1 className="mt-4 max-w-[18ch] font-display text-[2rem] leading-[1.08] text-ink sm:text-5xl lg:mx-0 mx-auto">
               {MARCA.eslogan[lang]}
@@ -117,10 +117,12 @@ export function Portada({
                 type="button"
                 onClick={onSilver}
                 className="inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-full border border-[#8A3FC0]/35 bg-white px-6 py-3 text-[0.95rem] font-semibold text-[#4F2370] transition hover:border-[#8A3FC0]/60 hover:bg-[#8A3FC0]/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
-                title={X.heroSilverHint}
+                aria-describedby="hero-silver-hint"
               >
                 <Sofa className="h-5 w-5" aria-hidden /> {X.heroSilver}
               </button>
+              {/* Antes solo estaba en title=; ahora lo lee el lector como descripción del botón. */}
+              <span id="hero-silver-hint" className="sr-only">{X.heroSilverHint}</span>
             </div>
             <p className="mt-2.5 text-xs text-cloud/70 sm:text-sm">{X.heroTiempo}</p>
             <button

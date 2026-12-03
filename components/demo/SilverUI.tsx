@@ -161,6 +161,8 @@ function Marca({ icon: Icon, tone, children, title }: { icon: LucideIcon; tone: 
     <span title={title} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${cls}`}>
       <Icon className="h-3 w-3 shrink-0" aria-hidden />
       {children}
+      {/* La base de la estimación estaba solo en title=: se agrega como texto oculto para lectores. */}
+      <span className="sr-only">. {title}</span>
     </span>
   )
 }
@@ -204,6 +206,7 @@ export function DayLogistica({ day, X, silver }: { day: PlanDay; X: X; silver: b
             className="inline-flex items-center gap-1 rounded-full bg-[#1E88C7]/[0.12] px-2 py-0.5 text-[0.68rem] font-semibold text-[#0B4F7A] hover:brightness-95"
           >
             <Mountain className="h-3 w-3 shrink-0" aria-hidden /> {X.logAltitud(l.altitud.m.toLocaleString(X.locale))}
+            <span className="sr-only">. {X.logAltitudFuente}</span>
           </a>
         )}
         {l.cercaniaKm != null && (

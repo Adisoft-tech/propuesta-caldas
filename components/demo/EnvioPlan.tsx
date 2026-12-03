@@ -339,7 +339,7 @@ export default function EnvioPlan({
             id={id('nombre')}
             name="nombre"
             type="text"
-            autoComplete="given-name"
+            autoComplete="name"
             maxLength={40}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}

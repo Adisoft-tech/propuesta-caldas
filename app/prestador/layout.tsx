@@ -28,7 +28,7 @@ export default async function LayoutPortal({ children }: { children: ReactNode }
         <div className="mx-auto flex max-w-[560px] items-center justify-between gap-3 px-4 py-2">
           <Link
             href="/prestador"
-            aria-label={MARCA_PORTAL.inicio}
+            aria-label={`${MARCA_PORTAL.nombre}: ${MARCA_PORTAL.inicio}`}
             className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/40"
           >
             <Isotipo className="h-9 w-9 shrink-0" />

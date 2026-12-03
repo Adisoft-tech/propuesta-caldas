@@ -574,6 +574,7 @@ export default function DemoExperience() {
   const [nav, setNav] = useState(0)
   const [profile, setProfile] = useState<Profile>(EMPTY)
   const [lang, setLang] = useState<Lang>('es')
+  const [anuncioPlan, setAnuncioPlan] = useState('')
   const [big, setBig] = useState(false)
   const bigTouched = useRef(false)
   const reduce = useReducedMotion()
@@ -704,6 +705,15 @@ export default function DemoExperience() {
     if (step === 'intro') setGuardado(validarProgreso(leerProgreso()))
   }, [step])
 
+  /* Idioma del documento (WCAG 3.1.1): el lector de pantalla elige la voz según <html lang>.
+     Al cambiar ES/EN, también se declara el cambio; al salir del demo vuelve a 'es'. */
+  useEffect(() => {
+    document.documentElement.lang = lang
+    return () => {
+      document.documentElement.lang = 'es' // el idioma base de app/layout.tsx
+    }
+  }, [lang])
+
   /* Texto grande: escala todo el demo (las medidas están en rem). Se activa solo al
      elegir turismo silver, pero la persona puede cambiarlo cuando quiera. */
   useEffect(() => {
@@ -808,9 +818,17 @@ export default function DemoExperience() {
 
       {/* Una sola tarjeta responsive: sin panel de marca, sin bifurcación móvil/escritorio. */}
       <div className="relative z-10 flex h-[min(880px,94dvh)] max-h-[94dvh] w-full max-w-[1100px] flex-col overflow-hidden rounded-[22px] border border-black/[0.08] bg-[#FBFAF6] shadow-[0_30px_90px_rgba(29,31,27,0.20)] sm:rounded-[32px]">
+        {/* Banner: encabezado, anuncios, progreso y resumen del viaje. El contenido va en <main>. */}
+        <header className="shrink-0">
         {/* Anuncio para lectores de pantalla al cambiar de paso */}
         <div className="sr-only" aria-live="polite" role="status">
           {qIndex >= 0 ? `${T.stepOf(qIndex + 1, steps.length)}: ${STEP_LABELS[step][lang]}` : step === 'resultado' ? STEP_LABELS.resultado[lang] : ''}
+        </div>
+        {/* Anuncios del plan ("Armando tu plan…", "Plan listo: 3 días, 3 municipios"): un solo mensaje por
+            cambio de estado; el texto rotativo de la carga no se anuncia. Siempre montada para que los
+            lectores la tengan registrada antes de que cambie su contenido. */}
+        <div className="sr-only" aria-live="polite" aria-atomic="true" role="status">
+          {anuncioPlan}
         </div>
 
         {/* Encabezado delgado: marca a la izquierda, texto grande + idioma + reinicio a la derecha */}
@@ -818,12 +836,12 @@ export default function DemoExperience() {
           <button
             type="button"
             onClick={pedirReinicio}
-            aria-label={`${MARCA.nombre}: ${T.start}`}
+            aria-label={`${MARCA.nombre} ${MARCA.por}: ${T.start}`}
             className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Isotipo className="h-9 w-9 shrink-0" />
             <span className={`min-w-0 leading-tight ${step === 'intro' ? '' : 'max-[419px]:hidden'}`}>
-              <span className="block truncate font-display text-[0.98rem] font-semibold text-ink sm:text-[1.05rem]">{MARCA.nombre}</span>
+              <span className="block truncate font-display text-[0.98rem] font-semibold text-ink sm:text-[1.05rem]">{MARCA.nombre}</span>{' '}
               <span className="block truncate text-[0.62rem] font-medium uppercase tracking-[0.14em] text-cloud/70">{MARCA.por}</span>
             </span>
           </button>
@@ -892,13 +910,18 @@ export default function DemoExperience() {
         {/* Vista previa viva del perfil: lo ya respondido, tocable para cambiarlo */}
         {qIndex > 0 && <ProfilePreview profile={profile} step={step} lang={lang} X={X} onJump={jump} />}
 
+        </header>
+
         {/* Contenido */}
-        <div className="relative min-h-0 flex-1 overflow-hidden">
+        <main className="relative min-h-0 flex-1 overflow-hidden">
+          {/* En la portada el h1 es el eslogan; en los demás pasos se declara aquí, solo para lectores. */}
+          {step !== 'intro' && <h1 className="sr-only">{MARCA.nombre}</h1>}
           <AnimatePresence mode="wait">
             <motion.div
               key={`${step}-${nav}`}
               ref={panelRef}
               tabIndex={-1}
+              data-paso={step}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: -14 }}
@@ -1097,17 +1120,18 @@ export default function DemoExperience() {
                   X={X}
                   acomp={acomp}
                   onAcomp={cambiarAcomp}
+                  onAnunciar={setAnuncioPlan}
                 />
               )}
             </motion.div>
           </AnimatePresence>
-        </div>
+        </main>
 
         {/* Pie: atribución discreta de datos (en la portada y en móvil va dentro del contenido) */}
         {step !== 'intro' && (
-          <div className="hidden shrink-0 px-6 pb-2.5 pt-1 text-center sm:block">
+          <footer className="hidden shrink-0 px-6 pb-2.5 pt-1 text-center sm:block">
             <Atribucion lang={lang} />
-          </div>
+          </footer>
         )}
       </div>
 
@@ -1211,7 +1235,11 @@ function ProfilePreview({
     const its = INTERESES.filter((i) => profile.intereses.includes(i.id))
     chips.push({
       k: 'intereses',
-      text: its.map((i) => i.label[lang]).join(', '),
+      // El nombre accesible debe contener el texto visible («+3», WCAG 2.5.3) y listar todo lo elegido.
+      text:
+        its.length > 5
+          ? `${its.slice(0, 5).map((i) => i.label[lang]).join(', ')}, +${its.length - 5} (${its.slice(5).map((i) => i.label[lang]).join(', ')})`
+          : its.map((i) => i.label[lang]).join(', '),
       node: (
         <span className="inline-flex items-center gap-0.5">
           {its.slice(0, 5).map((i) => {
@@ -1266,6 +1294,10 @@ function ProfilePreview({
 }
 
 /* ============================================================== Lang toggle */
+/* Cada idioma se nombra en su propio idioma (y con su `lang`), como pide WCAG 3.1.2. El nombre
+   accesible empieza por el texto visible («ES, Español»): WCAG 2.5.3, y así lo exige axe. */
+const NOMBRE_IDIOMA: Record<Lang, string> = { es: 'Español', en: 'English' }
+
 function LangToggle({ lang, onChange, label }: { lang: Lang; onChange: (l: Lang) => void; label: string }) {
   return (
     <div
@@ -1281,12 +1313,14 @@ function LangToggle({ lang, onChange, label }: { lang: Lang; onChange: (l: Lang)
             type="button"
             onClick={() => onChange(l)}
             aria-pressed={active}
-            className="relative z-10 min-w-[40px] cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-white"
+            aria-label={`${l.toUpperCase()}, ${NOMBRE_IDIOMA[l]}`}
+            lang={l}
+            className="relative z-10 -my-1 grid h-11 min-w-[44px] cursor-pointer place-items-center rounded-full px-3 text-xs font-bold uppercase tracking-wide transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-white"
           >
             {active && (
               <motion.span
                 layoutId="langPill"
-                className="absolute inset-0 -z-10 rounded-full bg-accent"
+                className="absolute inset-x-0 inset-y-1 -z-10 rounded-full bg-accent"
                 transition={SPRING_PILL}
               />
             )}
@@ -1346,6 +1380,7 @@ function SwipeStep({
   }, [decide, i, total])
 
   const done = i >= total
+  const actual = INTERESES[i]?.label[lang]
 
   return (
     <div className="mx-auto flex h-full w-full max-w-[380px] flex-col">
@@ -1395,7 +1430,7 @@ function SwipeStep({
           <button
             type="button"
             onClick={() => decide(-1)}
-            aria-label={T.pass}
+            aria-label={actual ? `${T.pass}: ${actual}` : T.pass}
             className="grid h-16 w-16 cursor-pointer place-items-center rounded-full border border-black/10 bg-white text-cloud shadow-sm transition hover:border-rose-300 hover:text-rose-500 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
           >
             <XIcon className="h-7 w-7" strokeWidth={2.5} />
@@ -1409,7 +1444,7 @@ function SwipeStep({
           <button
             type="button"
             onClick={() => decide(1)}
-            aria-label={T.like}
+            aria-label={actual ? `${T.like}: ${actual}` : T.like}
             className="grid h-16 w-16 cursor-pointer place-items-center rounded-full border border-accent/30 bg-accent text-white shadow-md transition hover:bg-accent-hover active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
           >
             <Heart className="h-7 w-7 fill-current" />
@@ -1464,6 +1499,8 @@ function DeckCard({
   return (
     <motion.div
       className="absolute inset-0"
+      // Solo la tarjeta de arriba existe para el lector: las de abajo son decoración de la pila.
+      aria-hidden={isTop ? undefined : true}
       style={isTop ? { x, rotate } : undefined}
       drag={isTop && !reduce ? 'x' : false}
       dragConstraints={{ left: 0, right: 0 }}
@@ -1517,12 +1554,14 @@ function DeckCard({
         {isTop && !reduce && (
           <>
             <motion.span
+              aria-hidden
               style={{ opacity: likeOpacity }}
               className="pointer-events-none absolute left-5 top-6 rotate-[-14deg] rounded-lg border-[3px] border-white px-3 py-1 text-lg font-black uppercase tracking-wide"
             >
               {T.like}
             </motion.span>
             <motion.span
+              aria-hidden
               style={{ opacity: nopeOpacity }}
               className="pointer-events-none absolute right-5 top-6 rotate-[14deg] rounded-lg border-[3px] border-white px-3 py-1 text-lg font-black uppercase tracking-wide"
             >
@@ -1917,6 +1956,7 @@ function Result({
   X,
   acomp,
   onAcomp,
+  onAnunciar,
 }: {
   profile: Profile
   onReset: () => void
@@ -1926,6 +1966,8 @@ function Result({
   X: X
   acomp: Acompanante
   onAcomp: (a: Acompanante) => void
+  /** Texto para la región aria-live del demo (se vacía al salir del resultado). */
+  onAnunciar: (texto: string) => void
 }) {
   const [state, setState] = useState<FetchState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -2128,6 +2170,20 @@ function Result({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, lang])
 
+  /* Anuncio a lectores de pantalla: solo al cambiar de estado (cargando → listo / error), no con cada
+     edición del plan. El resumen sale del plan recién recibido. */
+  const estadoPlan = state.status
+  const planRecibido = state.status === 'ok' ? state.plan : null
+  useEffect(() => {
+    if (estadoPlan === 'loading') onAnunciar(T.loading)
+    else if (estadoPlan === 'ok' && planRecibido)
+      onAnunciar(X.planListo(planRecibido.days.length, new Set(planRecibido.days.map((d) => d.municipio)).size))
+    else onAnunciar('')
+    // T y X cambian de identidad solo con el idioma, y entonces el plan se vuelve a pedir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estadoPlan, planRecibido])
+  useEffect(() => () => onAnunciar(''), [onAnunciar])
+
   /* Guarda el plan (con sus ediciones) en este dispositivo, sin enviarlo a ningún servidor. */
   useEffect(() => {
     if (!draft) return
@@ -2265,7 +2321,7 @@ function Result({
               {interesLabels.map((it) => {
                 const Ic = it.icon
                 return (
-                  <li key={it.id} className={`${pill} bg-accent/[0.08] text-accent`} title={it.label[lang]}>
+                  <li key={it.id} className={`${pill} bg-accent/[0.08] text-accent-hover`} title={it.label[lang]}>
                     <Ic className="h-3 w-3" aria-hidden />
                     <span className="sr-only sm:not-sr-only">{it.label[lang]}</span>
                   </li>
@@ -2287,9 +2343,9 @@ function Result({
 
           {state.status === 'error' && (
             <div className="grid h-full place-items-center text-center">
-              <div>
-                <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-rose-100 text-rose-500">
-                  <AlertTriangle className="h-7 w-7" />
+              <div role="alert">
+                <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-rose-100 text-rose-700">
+                  <AlertTriangle className="h-7 w-7" aria-hidden />
                 </div>
                 <p className="font-display text-lg text-ink">{T.errTitle}</p>
                 <p className="mx-auto mt-1 max-w-[38ch] text-[0.82rem] text-cloud/70">{T.errBody}</p>
@@ -2326,10 +2382,10 @@ function Result({
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <ResumenSellosLinea res={res} X={X} />
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.74rem] font-semibold">
-                      <a href="/confianza" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent underline underline-offset-2 hover:text-accent-hover">
+                      <a href="/confianza" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[28px] items-center gap-1 text-accent underline underline-offset-2 hover:text-accent-hover">
                         {T.sellosLink} <ExternalLink className="h-3 w-3" aria-hidden />
                       </a>
-                      <a href="/verificar/DEMO-FINCA" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent underline underline-offset-2 hover:text-accent-hover">
+                      <a href="/verificar/DEMO-FINCA" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[28px] items-center gap-1 text-accent underline underline-offset-2 hover:text-accent-hover">
                         {X.leyendaEjemplo} <ExternalLink className="h-3 w-3" aria-hidden />
                       </a>
                     </div>
@@ -2528,6 +2584,10 @@ function Result({
                 </button>
                 <p className="text-center text-sm text-cloud/80">{X.compartirAyuda}</p>
                 <div role="status" aria-live="polite">
+                  {/* El botón «Copiar enlace» cambia de texto al copiar, pero eso no se anuncia: lo dice esta región. */}
+                  {compartir.copiado !== 'no' && (
+                    <p className="sr-only">{compartir.copiado === 'si' ? X.enlaceCopiado : X.enlaceError}</p>
+                  )}
                   {compartir.sinEnlace && (
                     <p className="flex items-start gap-1.5 rounded-xl bg-sun/[0.16] px-3 py-2 text-sm text-[#5C4600]">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {X.compartirSinEnlace}
@@ -2667,7 +2727,9 @@ function CargandoPanel({
   const tip = tips[Math.floor(i / 3) % tips.length]!
   return (
     <div className="space-y-3">
-      <div role="status" className="mx-auto max-w-[560px] rounded-2xl border border-accent/20 bg-white px-4 py-3 text-center">
+      {/* Solo visual: las etapas y consejos cambian cada 1,5 s y un lector los leería sin parar.
+          El aviso hablado es único (región aria-live del demo) y el esqueleto trae su texto fijo. */}
+      <div aria-hidden className="mx-auto max-w-[560px] rounded-2xl border border-accent/20 bg-white px-4 py-3 text-center">
         <p className="flex items-center justify-center gap-2 text-[0.9rem] font-semibold text-accent">
           <Loader2 className={`h-4 w-4 ${reduce ? '' : 'animate-spin'}`} aria-hidden /> {X.cargaEtapas[stage]}
         </p>
@@ -2789,7 +2851,7 @@ function DayColumn({
             <span className="inline-flex items-center gap-1 rounded-full bg-magenta/[0.08] px-2.5 py-0.5 text-[0.68rem] font-semibold text-[#A3125F] ring-1 ring-magenta/20">
               <HeartHandshake className="h-3 w-3 shrink-0" aria-hidden />
               {T.dayAfectados(day.impacto.comerciosAfectados)}
-              {day.impacto.indice != null && <span className="opacity-70"> · {day.impacto.indice}</span>}
+              {day.impacto.indice != null && <span> · {day.impacto.indice}</span>}
             </span>
           )}
         </div>
@@ -3271,7 +3333,9 @@ function MetaChip({ icon: Icon, children, title }: { icon: LucideIcon; children:
       title={title}
       className="inline-flex max-w-full items-center gap-1 rounded-full bg-black/[0.04] px-1.5 py-0.5 text-[0.64rem] font-semibold text-cloud/70"
     >
-      <Icon className="h-3 w-3 shrink-0" />
+      <Icon className="h-3 w-3 shrink-0" aria-hidden />
+      {/* El rótulo ("Dificultad", "Duración"…) solo estaba en title=, que no llega a táctil ni a teclado. */}
+      {title && <span className="sr-only">{title}: </span>}
       <span className="truncate">{children}</span>
     </span>
   )
@@ -3464,7 +3528,7 @@ function SismoBlock({ comercios, T, X, lang }: { comercios: PlanComercio[]; T: D
     c.startsWith('tel:') ? Phone : /wa\.me|whatsapp/i.test(c) ? MessageCircle : c.includes('instagram.com') ? Store : Globe
   return (
     <section className="border-t border-black/[0.06] bg-magenta/[0.05]">
-      <h4 className="flex items-center gap-1.5 px-3.5 pt-2.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-magenta/80">
+      <h4 className="flex items-center gap-1.5 px-3.5 pt-2.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-[#A3125F]">
         <HeartHandshake className="h-3.5 w-3.5 shrink-0" /> {T.sismoTitle}
       </h4>
       <p className="px-3.5 pt-0.5 text-[0.72rem] leading-snug text-cloud/70">{T.sismoHelp}</p>
@@ -3519,7 +3583,7 @@ function ImpactoPanel({ impacto, T }: { impacto: PlanImpacto; T: Dict }) {
           <HeartHandshake className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-magenta/80">{T.impactoTitle}</p>
+          <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#A3125F]">{T.impactoTitle}</p>
           {hayAfectados ? (
             <p className="mt-0.5 text-[0.82rem] leading-snug text-ink/85">
               {T.impactoRuta(impacto.comerciosAfectadosEnRuta, impacto.municipiosAfectadosEnRuta)}
