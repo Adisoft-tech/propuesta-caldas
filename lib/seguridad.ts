@@ -75,7 +75,7 @@ const VIGENCIA_DIAS = 9
 
 const SGC_BASE =
   'https://www2.sgc.gov.co/Noticias/boletinesDocumentos/Boletin_semanal_de_actividad_del_volcan_Nevado_del_Ruiz_del_'
-const SGC_BOLETINES = 'https://www2.sgc.gov.co/Noticias/Paginas/Boletines-semanales.aspx'
+import { URL_BOLETINES_SGC as SGC_BOLETINES } from './volcan-niveles'
 const FUENTE_SGC = 'Servicio Geológico Colombiano · boletín semanal Nevado del Ruiz'
 
 /* Semilla: lectura verificada a mano (boletín del 13 al 19 de octubre de 2026,
@@ -282,16 +282,7 @@ export async function actualizarVolcan(): Promise<ResultadoCronVolcan> {
   return { ok: !!nueva, cambio, guardado, lectura }
 }
 
-export const NIVEL_VOLCAN_INFO: Record<NivelVolcan, { etiqueta: string; significado: string }> = {
-  verde: { etiqueta: 'Verde', significado: 'Volcán activo con comportamiento estable.' },
-  amarilla: {
-    etiqueta: 'Amarilla',
-    significado: 'Volcán activo con cambios en el comportamiento del nivel base de los parámetros monitoreados y otras manifestaciones.',
-  },
-  naranja: { etiqueta: 'Naranja', significado: 'Volcán con cambios importantes en los parámetros monitoreados.' },
-  roja: { etiqueta: 'Roja', significado: 'Volcán en erupción.' },
-}
-
+export { NIVEL_VOLCAN_INFO } from './volcan-niveles'
 export const URL_BOLETINES_SGC = SGC_BOLETINES
 
 /* ---------------------------------------------- operación post-sismo municipal */

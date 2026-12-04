@@ -44,7 +44,7 @@ async function revisar(page: Page, pantalla: string) {
   expect(resumen, `Violaciones serias/críticas en «${pantalla}»`).toEqual([])
 }
 
-/** Panel del paso actual (DemoExperience le pone data-paso). */
+/** Panel de la pantalla actual (DemoExperience le pone data-paso). */
 const panel = (page: Page) => page.locator('[data-paso]')
 
 /** Pulsa con teclado (foco + Enter), como lo haría quien no usa ratón. */
@@ -53,81 +53,119 @@ async function activar(page: Page, boton: ReturnType<Page['locator']>) {
   await page.keyboard.press('Enter')
 }
 
-type Paso = { titulo: RegExp; nombre: string }
-const PASOS: Paso[] = [
-  { titulo: /¿Qué planes te provocan\?/, nombre: 'paso 1 intereses' },
-  { titulo: /¿Cuánto dura tu viaje\?/, nombre: 'paso 2 duración' },
-  { titulo: /¿Con quién viajas\?/, nombre: 'paso 3 compañía' },
-  { titulo: /¿A qué ritmo quieres ir\?/, nombre: 'paso 4 ritmo' },
-  { titulo: /¿Cuánto esfuerzo físico\?/, nombre: 'paso 5 esfuerzo' },
-  { titulo: /¿Dónde prefieres dormir\?/, nombre: 'paso 6 alojamiento' },
-]
+/** Marca una casilla o botón de opción con la barra espaciadora. */
+async function marcar(page: Page, campo: ReturnType<Page['locator']>) {
+  await campo.focus()
+  await page.keyboard.press('Space')
+}
 
-/** Recorre el flujo hasta el resultado, solo con teclado, revisando con axe cada pantalla. */
-async function recorrer(page: Page, { conAxe }: { conAxe: boolean }) {
+/** Primera opción del paso, marcada con teclado, y «Siguiente». */
+async function primeraYSiguiente(page: Page) {
+  await marcar(page, panel(page).locator('input[type=radio]').first())
+  await activar(page, panel(page).getByRole('button', { name: /^Siguiente/ }))
+}
+
+/** Recorre el flujo hasta el plan, solo con teclado, revisando con axe cada pantalla. */
+async function recorrer(page: Page, { conAxe, hastaPlan = true }: { conAxe: boolean; hastaPlan?: boolean }) {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   if (conAxe) await revisar(page, 'portada')
 
-  await activar(page, page.getByRole('button', { name: /Armar mi viaje/ }))
+  await activar(page, page.getByRole('button', { name: /Empezar viaje tranquilo/ }))
 
-  // Paso 1: tarjetas de intereses → flechas del teclado (→ = me gusta) hasta que cambie el paso.
-  await expect(page.getByRole('heading', { name: PASOS[0]!.titulo })).toBeVisible()
-  if (conAxe) await revisar(page, PASOS[0]!.nombre)
-  for (let i = 0; i < 40; i++) {
-    if (await page.getByRole('heading', { name: PASOS[1]!.titulo }).isVisible()) break
-    await page.keyboard.press('ArrowRight')
-    await page.waitForTimeout(60)
-  }
+  // 1. Intereses: casillas
+  await expect(page.getByRole('heading', { name: /¿Qué te gustaría hacer en tu viaje\?/ })).toBeVisible()
+  if (conAxe) await revisar(page, 'pregunta 1 intereses')
+  await marcar(page, page.getByLabel(/aguas termales/i))
+  await marcar(page, page.getByLabel(/ver aves/i))
+  await activar(page, panel(page).getByRole('button', { name: /^Continuar/ }))
 
-  // Pasos 2 a 6: se elige la primera opción con Enter.
-  for (let i = 1; i < PASOS.length; i++) {
-    const p = PASOS[i]!
-    await expect(page.getByRole('heading', { name: p.titulo })).toBeVisible()
-    if (conAxe) await revisar(page, p.nombre)
-    await activar(page, panel(page).locator('button[aria-pressed]').first())
-  }
+  // 2. Días
+  await expect(page.getByRole('heading', { name: /¿Cuántos días vas a viajar\?/ })).toBeVisible()
+  if (conAxe) await revisar(page, 'pregunta 2 días')
+  await marcar(page, page.getByLabel('3 días'))
+  await activar(page, panel(page).getByRole('button', { name: /^Siguiente/ }))
 
-  // Sabores y transporte (sin axe propio: misma plantilla que los pasos anteriores).
-  for (const t of [/¿Qué sabores buscas\?/, /¿Cómo te vas a mover\?/]) {
+  // 3. Viaje tranquilo: 5 partes
+  await expect(page.getByRole('heading', { name: /¿Cuántas actividades quieres hacer al día\?/ })).toBeVisible()
+  if (conAxe) await revisar(page, 'pregunta 3 viaje tranquilo')
+  for (let i = 0; i < 5; i++) await primeraYSiguiente(page)
+
+  // 4 a 6. Dormir, comida, transporte
+  for (const t of [/¿Dónde prefieres dormir\?/, /¿Qué te gustaría comer\?/, /¿Cómo te vas a mover\?/]) {
     await expect(page.getByRole('heading', { name: t })).toBeVisible()
-    await activar(page, panel(page).locator('button[aria-pressed]').first())
+    if (conAxe) await revisar(page, String(t))
+    await primeraYSiguiente(page)
   }
 
-  // Municipios: elige uno y continúa.
-  await expect(page.getByRole('heading', { name: /¿A qué municipios quieres ir\?/ })).toBeVisible()
-  if (conAxe) await revisar(page, 'municipios')
-  await activar(page, panel(page).locator('button[aria-pressed]').first())
-  await activar(page, panel(page).getByRole('button', { name: /Armar|Continuar|Ver mi plan/i }).last())
+  // 7. Pueblos
+  await expect(page.getByRole('heading', { name: /¿Qué pueblos quieres visitar\?/ })).toBeVisible()
+  if (conAxe) await revisar(page, 'pregunta 7 pueblos')
+  await marcar(page, panel(page).getByRole('checkbox').first())
+  await activar(page, panel(page).getByRole('button', { name: /Armar mi plan/ }))
 
-  await expect(page.getByRole('heading', { name: /Tu plan por Caldas/ })).toBeVisible()
-  await expect(page.getByText(/Plan listo:/)).toBeAttached({ timeout: 60_000 })
+  // Espera y plan listo
+  if (conAxe) await revisar(page, 'armando el plan')
+  await expect(page.getByRole('button', { name: /Ver mi plan/ })).toBeVisible({ timeout: 90_000 })
+  if (!hastaPlan) return
+  await activar(page, page.getByRole('button', { name: /Ver mi plan/ }))
+  await expect(page.getByRole('heading', { level: 1, name: /^\d+ días? en / })).toBeVisible()
 }
 
 test.describe('axe-core: sin violaciones serias ni críticas', () => {
-  test('portada, los 6 pasos de preguntas, municipios y resultado', async ({ page }) => {
+  test('portada, las 7 preguntas, la espera y el plan', async ({ page }) => {
     await recorrer(page, { conAxe: true })
-    // Esperar a que el plan esté en pantalla (el aviso hablado y el contenido).
-    await expect(page.locator('[role="status"]', { hasText: /Plan listo:/ })).toBeAttached()
-    await revisar(page, 'resultado')
+    await revisar(page, 'plan')
   })
 
-  test('el resultado en inglés', async ({ page }) => {
+  test('el plan por día y sus pantallas: aviso, guardar, editar, negocios y mapa', async ({ page }) => {
+    await recorrer(page, { conAxe: false })
+    await activar(page, page.getByRole('button', { name: /Siguiente ›/ }))
+    await revisar(page, 'plan, día 2')
+
+    await page.getByRole('button', { name: /¿Qué significa y qué hago\?/ }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await revisar(page, 'aviso del volcán')
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: /^Guardar mi plan/ }).click()
+    await expect(page.getByRole('heading', { name: /Tu viaje por Caldas está listo/ })).toBeVisible()
+    await revisar(page, 'guardar mi plan')
+    await page.getByRole('button', { name: /Prefiero cambiar algo/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: /Cambiar mi plan/ })).toBeVisible()
+    await revisar(page, 'cambiar mi plan')
+    await page.getByRole('button', { name: /Guardar cambios/ }).click()
+
+    const apoya = page.getByRole('button', { name: /Ver (los \d+|el) negocios?/ })
+    if (await apoya.count()) {
+      await apoya.first().click()
+      await expect(page.getByRole('heading', { level: 1, name: /Tu viaje ayuda a Caldas/ })).toBeVisible()
+      await revisar(page, 'negocios afectados')
+      await page.getByRole('button', { name: /Volver a mi plan/ }).click()
+    }
+    await page.getByRole('button', { name: /Ver el mapa/ }).click()
+    await expect(page.getByRole('radio', { name: /Día 1/ })).toBeVisible({ timeout: 30_000 })
+    await revisar(page, 'mapa del recorrido')
+  })
+
+  test('el plan en inglés', async ({ page }) => {
     await recorrer(page, { conAxe: false })
     await page.getByRole('button', { name: /^EN, English$/ }).click()
-    await expect(page.locator('[role="status"]', { hasText: /Plan ready:/ })).toBeAttached({ timeout: 60_000 })
-    await revisar(page, 'resultado (EN)')
+    await expect(page.getByRole('button', { name: /See my plan/ })).toBeVisible({ timeout: 90_000 })
+    await page.getByRole('button', { name: /See my plan/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: /^\d+ days? in / })).toBeVisible()
+    await revisar(page, 'plan (EN)')
   })
 
   test('el diálogo «Plan para llevar» abierto', async ({ page }) => {
     await recorrer(page, { conAxe: false })
-    await page.getByRole('button', { name: /Guardar en mi celular/ }).click()
+    await page.getByRole('button', { name: /^Imprimir$/ }).click()
     await expect(page.getByRole('dialog', { name: 'Tu plan para llevar' })).toBeVisible()
     await revisar(page, 'plan para llevar')
   })
 
-  test('la vista pública /privacidad y la ficha de prestador', async ({ page }) => {
-    for (const ruta of ['/privacidad', '/prestador']) {
+  test('las páginas públicas', async ({ page }) => {
+    for (const ruta of ['/privacidad', '/prestador', '/confianza', '/verificar/DEMO-FINCA', '/reactivacion', '/creditos']) {
       await page.goto(ruta)
       await revisar(page, ruta)
     }
@@ -159,7 +197,7 @@ test.describe('idioma del documento (WCAG 3.1.1 / 3.1.2)', () => {
 test.describe('«Plan para llevar»: diálogo modal', () => {
   test('atrapa el foco, deja inerte el fondo, cierra con Esc y devuelve el foco', async ({ page }) => {
     await recorrer(page, { conAxe: false })
-    const abrir = page.getByRole('button', { name: /Guardar en mi celular/ })
+    const abrir = page.getByRole('button', { name: /^Imprimir$/ })
     await abrir.focus()
     await page.keyboard.press('Enter')
 
@@ -188,38 +226,39 @@ test.describe('«Plan para llevar»: diálogo modal', () => {
 })
 
 test.describe('anuncios a lectores de pantalla', () => {
-  test('al terminar de cargar se anuncia «Plan listo: N días, M municipios»; la carga no lee texto rotativo', async ({ page }) => {
+  test('al terminar de cargar se anuncia «Plan listo: N días, M municipios»; la espera no lee texto rotativo', async ({ page }) => {
     // Se retrasa la respuesta del plan para observar el estado de carga.
     await page.route('**/api/plan', async (route) => {
       await new Promise((r) => setTimeout(r, 2500))
       await route.continue()
     })
-    await recorrer(page, { conAxe: false }).catch(() => undefined)
+    await recorrer(page, { conAxe: false, hastaPlan: false })
 
-    const regiones = page.locator('[aria-live], [role="status"], [role="alert"]')
     await expect(page.locator('[role="status"]', { hasText: /^Plan listo: \d+ días?, \d+ municipios?$/ })).toBeAttached({ timeout: 60_000 })
-    // Ninguna región viva contiene el consejo rotativo de la carga.
+    // Ninguna región viva contiene el consejo de la espera, y no hay texto que cambie solo.
+    const regiones = page.locator('[aria-live], [role="status"], [role="alert"]')
     const textos = await regiones.allTextContents()
-    expect(textos.join(' | ')).not.toMatch(/Mientras tanto/)
+    expect(textos.join(' | ')).not.toMatch(/consejo/i)
   })
 
-  test('durante la carga, las etapas rotativas están fuera del árbol de accesibilidad', async ({ page }) => {
+  test('la espera tiene un título fijo, un solo consejo y un botón «Ver mi plan» cuando termina', async ({ page }) => {
     await page.route('**/api/plan', async (route) => {
       await new Promise((r) => setTimeout(r, 4000))
       await route.continue()
     })
-    const flujo = recorrer(page, { conAxe: false })
-    await expect(page.locator('[role="status"]', { hasText: 'Armando tu plan con fichas reales…' })).toBeAttached({ timeout: 60_000 })
-    const etapa = page.getByText(/Consultando el catálogo público/)
-    await expect(etapa).toBeAttached()
-    expect(await etapa.evaluate((e) => !!e.closest('[aria-hidden="true"]'))).toBe(true)
-    await flujo.catch(() => undefined)
+    const flujo = recorrer(page, { conAxe: false, hastaPlan: false })
+    await expect(page.getByRole('heading', { level: 1, name: 'Estamos armando tu plan' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/Mientras tanto, un consejo/)).toHaveCount(1)
+    await flujo
+    await expect(page.getByRole('heading', { level: 1, name: 'Tu plan está listo' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Ver mi plan/ })).toBeFocused()
   })
 })
 
 test.describe('formulario de correo', () => {
   test('campo de correo: autocomplete, aria-invalid y error asociado con role=alert', async ({ page }) => {
     await recorrer(page, { conAxe: false })
+    await page.getByRole('button', { name: /^Guardar mi plan/ }).click()
     const correo = page.getByLabel(/Tu correo/i)
     await correo.scrollIntoViewIfNeeded()
     await expect(correo).toHaveAttribute('autocomplete', 'email')
@@ -256,7 +295,7 @@ test.describe('teclado', () => {
       await page.keyboard.press('Tab')
       const r = await page.evaluate(() => {
         const e = document.activeElement as HTMLElement | null
-        if (!e || e === document.body) return null
+        if (!e || e === document.body || e.tagName === 'NEXTJS-PORTAL') return null // el aviso de desarrollo de Next no es de la app
         const cs = getComputedStyle(e)
         const visible = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0
         const sombra = cs.boxShadow !== 'none'

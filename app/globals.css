@@ -19,6 +19,26 @@
   --color-trust: #0E6B5C;
   --color-trust-tint: #E1F1ED;
 
+  /* Rediseño «Caldas es Natural» (claude.ai/artifact/UnX1KVJAMm1FGZm4qeNS4b): paleta del flujo nuevo.
+     Todos los pares texto/fondo usados cumplen 4,5:1 (axe en e2e/a11y.spec.ts). */
+  --color-cen-verde: #0A7A31;          /* acción primaria, rótulos, casillas */
+  --color-cen-verde-hover: #0A6B2C;    /* enlaces y hover */
+  --color-cen-bosque: #0D2E16;         /* logo, tarjeta «edición especial», pie */
+  --color-cen-papel: #FCFBF6;          /* fondo de página */
+  --color-cen-linea: #E6E3D6;          /* bordes y barras de progreso vacías */
+  --color-cen-suave: #5D6F5F;          /* texto secundario */
+  --color-cen-cuerpo: #3D4F40;         /* texto de lectura */
+  --color-cen-texto: #15241A;          /* títulos y texto principal */
+  --color-cen-campo: #7D8577;          /* borde de campos y casillas */
+  --color-cen-foco: #1FAEE3;           /* anillo de foco de teclado */
+  --color-cen-sol: #FFC21A;            /* amarillo: solo marca y botón sobre fondo oscuro */
+  --color-cen-seleccion: #E7F4EA;      /* fila marcada */
+  --color-cen-aviso: #FFF4D2;          /* aviso oficial de seguridad (fondo) */
+  --color-cen-aviso-borde: #C99A00;
+  --color-cen-aviso-texto: #5A4300;
+  --color-cen-cielo: #1FAEE3;
+  --color-cen-magenta: #B00B88;
+
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-inter);
 
@@ -97,4 +117,57 @@
   .print-root { position: static !important; inset: auto !important; height: auto !important; max-height: none !important; overflow: visible !important; background: #fff !important; }
   .no-print { display: none !important; }
   .print-avoid { break-inside: avoid; }
+}
+
+
+/* ============================================================================
+ * Rediseño «Caldas es Natural»: base tipográfica y de foco de las páginas nuevas.
+ * Cuerpo a 18 px en Helvetica (lectura para personas mayores); títulos en Montserrat.
+ * ==========================================================================*/
+.cen-root {
+  background: var(--color-cen-papel);
+  color: var(--color-cen-texto);
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.cen-root h1, .cen-root h2, .cen-root h3, .cen-root h4 {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.cen-root :focus-visible {
+  outline: 3px solid var(--color-cen-foco);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.cen-root ::selection { background: var(--color-cen-verde); color: #fff; }
+/* Casilla y radio nativos con el estilo del diseño: grandes, con borde visible y marca clara. */
+.cen-check, .cen-radio {
+  appearance: none; -webkit-appearance: none;
+  width: 30px; height: 30px; margin: 0; flex: none;
+  border: 2px solid var(--color-cen-campo); background: #fff;
+  display: grid; place-content: center;
+}
+.cen-check { border-radius: 8px; }
+.cen-check:checked { background: var(--color-cen-verde); border-color: var(--color-cen-verde); }
+.cen-check:checked::after {
+  content: ''; width: 9px; height: 16px; border: solid #fff; border-width: 0 3px 3px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.cen-radio { border-radius: 50%; border-width: 2.5px; }
+.cen-radio:checked { border-color: var(--color-cen-verde); }
+.cen-radio:checked::after { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--color-cen-verde); }
+/* Franja de cinco colores bajo la portada (tomada del diseño). */
+.cen-franja { height: 6px; background: linear-gradient(90deg, #B00B88 0 20%, #1FAEE3 20% 40%, #0A7A31 40% 60%, #F2912F 60% 80%, #E8625B 80% 100%); }
+
+/* ============================================================================
+ * Mapa del recorrido (components/demo/MapaRecorrido.tsx + MapaLeaflet.tsx)
+ * ==========================================================================*/
+.mapa-rec .leaflet-container { width: 100%; height: 100%; background: var(--color-cen-linea); font-family: inherit; }
+.mapa-rec .leaflet-tile-pane { filter: saturate(0.7) contrast(0.95) brightness(1.04); }
+.mapa-pin { background: none; border: 0; }
+.mapa-rec .leaflet-control-scale { margin: 0 10px 10px 0; }
+.mapa-rec .leaflet-control-scale-line {
+  background: rgba(252, 251, 246, 0.94); color: var(--color-cen-texto);
+  border: 2px solid var(--color-cen-texto); border-top: 0; font-size: 12px; font-weight: 700; padding: 2px 6px;
 }
