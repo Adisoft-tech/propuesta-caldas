@@ -12,6 +12,8 @@ type Regla = { max: number; ms: number }
 export const REGLAS = {
   /** /api/plan llama a Groq y al catálogo: armar, regenerar días y cambiar idioma. */
   planIpMin: { max: 20, ms: 60_000 },
+  /** /api/ruta (mapa del recorrido): consulta de rutas por carretera, por IP. */
+  rutaIpMin: { max: 30, ms: 60_000 },
   /** /api/enviar por IP. */
   enviarIpMin: { max: 5, ms: 60_000 },
   /** Correos reales enviados por IP al día. */

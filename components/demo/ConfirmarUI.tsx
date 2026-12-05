@@ -42,13 +42,13 @@ function Contenido({ texto, si, no, onSi, onNo }: { texto: string; si: string; n
   }, [])
   return (
     <div>
-      <p className="text-base leading-relaxed text-ink">{texto}</p>
+      <p className="text-base leading-relaxed text-cen-texto">{texto}</p>
       <div className="mt-5 flex flex-col gap-2.5 sm:flex-row-reverse sm:justify-start">
         <button
           ref={seguro}
           type="button"
           onClick={onNo}
-          className="inline-flex min-h-[52px] cursor-pointer items-center justify-center rounded-full bg-accent px-6 py-3 text-base font-semibold text-white shadow-md transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+          className="inline-flex min-h-[52px] cursor-pointer items-center justify-center rounded-full bg-cen-verde px-6 py-3 text-base font-semibold text-white shadow-md transition hover:bg-cen-verde-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
         >
           {no}
         </button>

@@ -52,12 +52,12 @@ function b64ToBlob(b64: string, type: string): Blob {
 }
 
 const CAMPO =
-  'h-[3.25rem] w-full rounded-xl border-2 bg-white px-4 text-base text-ink outline-none transition focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30'
+  'h-[3.25rem] w-full rounded-xl border-2 bg-white px-4 text-base text-cen-texto outline-none transition focus:border-cen-verde focus-visible:ring-2 focus-visible:ring-cen-foco'
 const BOTON_SEC =
-  'inline-flex min-h-[3rem] cursor-pointer items-center justify-center gap-2 rounded-full border border-accent/30 bg-white px-5 py-2.5 text-[0.95rem] font-semibold text-accent transition hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex min-h-[3rem] cursor-pointer items-center justify-center gap-2 rounded-full border border-cen-verde bg-white px-5 py-2.5 text-[0.95rem] font-semibold text-cen-verde-hover transition hover:bg-cen-verde/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco focus-visible:ring-offset-2 focus-visible:ring-offset-cen-papel disabled:cursor-not-allowed disabled:opacity-60'
 
 export default function EnvioPlan({
-  plan, lang, T, X, openLabel, onOpenPlan, onWhatsApp,
+  plan, lang, T, X, openLabel, onOpenPlan, onWhatsApp, onEnviado,
 }: {
   plan: PlanResponse
   lang: Lang
@@ -67,6 +67,8 @@ export default function EnvioPlan({
   onOpenPlan: () => void
   /** Comparte por WhatsApp con el enlace permanente al plan (flujo de useCompartir). */
   onWhatsApp: () => void
+  /** Si se pasa, al enviarse el correo se avisa y la pantalla de éxito la muestra quien llama. */
+  onEnviado?: (info: { email: string; ics: string | null }) => void
 }) {
   const uid = useId()
   const id = (k: string) => `${uid}-${k}`
@@ -114,7 +116,10 @@ export default function EnvioPlan({
 
   /* Al llegar el "¡Listo!", el foco pasa al título: lectores de pantalla y teclado lo anuncian. */
   useEffect(() => {
-    if (estado.s === 'ok') refTitulo.current?.focus()
+    if (estado.s !== 'ok') return
+    if (onEnviado) onEnviado({ email: estado.email, ics: estado.ics })
+    else refTitulo.current?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado.s])
 
   const bajarIcs = (b64: string) => {
@@ -191,25 +196,25 @@ export default function EnvioPlan({
   /* -------------------------------------------------------------- éxito */
   if (estado.s === 'ok') {
     return (
-      <div className="rounded-2xl border border-accent/25 bg-accent/[0.05] px-4 py-5 sm:px-6">
+      <div className="rounded-2xl border border-cen-verde/40 bg-cen-seleccion px-4 py-5 sm:px-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-white" aria-hidden>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cen-verde text-white" aria-hidden>
             <Check className="h-6 w-6" strokeWidth={3} />
           </span>
           <div className="min-w-0">
-            <p ref={refTitulo} tabIndex={-1} className="font-display text-xl text-ink outline-none">
+            <p ref={refTitulo} tabIndex={-1} className="font-display text-xl text-cen-texto outline-none">
               {X.envioOkTitulo}
             </p>
-            <p className="mt-1 break-words text-base text-ink">{X.envioOkA(estado.email)}</p>
+            <p className="mt-1 break-words text-base text-cen-texto">{X.envioOkA(estado.email)}</p>
           </div>
         </div>
 
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-white px-3.5 py-3 text-base leading-snug text-ink">
-          <Mail className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden /> {X.envioOkSpam}
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-white px-3.5 py-3 text-base leading-snug text-cen-texto">
+          <Mail className="mt-0.5 h-5 w-5 shrink-0 text-cen-verde-hover" aria-hidden /> {X.envioOkSpam}
         </p>
 
         <div role="status" aria-live="polite" className="min-h-[1.5rem]">
-          {reenvio === 'ok' && <p className="mt-2 text-[0.95rem] font-medium text-accent">{X.envioReenviado}</p>}
+          {reenvio === 'ok' && <p className="mt-2 text-[0.95rem] font-medium text-cen-verde-hover">{X.envioReenviado}</p>}
           {reenvio === 'error' && (
             <p className="mt-2 flex items-start gap-1.5 text-[0.95rem] font-medium text-rose-700">
               <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden /> {T.sendErrLimite}
@@ -248,7 +253,7 @@ export default function EnvioPlan({
             setIntentado(false)
             setReenvio('idle')
           }}
-          className="mt-3 inline-flex min-h-[2.75rem] w-full cursor-pointer items-center justify-center text-[0.95rem] font-semibold text-ink underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-3 inline-flex min-h-[2.75rem] w-full cursor-pointer items-center justify-center text-[0.95rem] font-semibold text-cen-texto underline underline-offset-4 hover:text-cen-verde-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco"
         >
           {X.envioOtroCorreo}
         </button>
@@ -264,20 +269,17 @@ export default function EnvioPlan({
         e.preventDefault()
         void enviar()
       }}
-      className="rounded-2xl border border-accent/20 bg-white px-4 py-5 sm:px-6"
     >
-      <h3 className="flex items-center gap-2 font-display text-xl text-ink">
-        <Mail className="h-5 w-5 text-accent" aria-hidden /> {T.approveTitle}
-      </h3>
-      <p className="mt-1 text-[0.95rem] leading-snug text-cloud/80">{T.approveSub}</p>
+      <h2 className="m-0 font-display text-[1.75rem] font-black leading-tight text-cen-texto">{T.approveTitle}</h2>
+      <p className="mb-0 mt-1 text-lg leading-snug text-cen-suave">{T.approveSub}</p>
 
       <div className="mt-4 space-y-4">
         {/* Correo */}
         <div>
-          <label htmlFor={id('correo')} className="block text-base font-semibold text-ink">
+          <label htmlFor={id('correo')} className="block text-base font-semibold text-cen-texto">
             {X.envioCorreo}
           </label>
-          <p id={id('correo-ayuda')} className="mt-0.5 text-sm text-cloud/80">
+          <p id={id('correo-ayuda')} className="mt-0.5 text-sm text-cen-suave">
             {X.envioCorreoAyuda}
           </p>
           <input
@@ -301,7 +303,7 @@ export default function EnvioPlan({
             placeholder="nombre@correo.com"
             aria-invalid={verErrCorreo ? true : undefined}
             aria-describedby={`${id('correo-ayuda')}${verErrCorreo ? ` ${id('correo-error')}` : ''} ${id('privacidad')}`}
-            className={`${CAMPO} mt-1.5 ${verErrCorreo ? 'border-rose-600' : 'border-black/[0.2]'}`}
+            className={`${CAMPO} mt-1.5 ${verErrCorreo ? 'border-rose-600' : 'border-cen-campo'}`}
           />
           {verErrCorreo && (
             <p id={id('correo-error')} role="alert" className="mt-1.5 flex items-start gap-1.5 text-[0.95rem] font-medium text-rose-700">
@@ -311,16 +313,16 @@ export default function EnvioPlan({
         </div>
 
         {/* Aviso de privacidad, junto al correo */}
-        <div id={id('privacidad')} className="flex items-start gap-3 rounded-xl bg-trust-tint px-3.5 py-3">
-          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-trust" aria-hidden />
-          <div className="min-w-0 text-sm leading-snug text-ink">
+        <div id={id('privacidad')} className="flex items-start gap-3 rounded-xl bg-cen-seleccion px-3.5 py-3">
+          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-cen-verde-hover" aria-hidden />
+          <div className="min-w-0 text-sm leading-snug text-cen-texto">
             <p className="font-semibold">{X.envioPrivTitulo}</p>
             <p className="mt-0.5">{X.envioPrivCorto}</p>
             <a
               href="/privacidad#correo"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 inline-flex min-h-[2.25rem] items-center font-semibold text-trust underline underline-offset-4 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="mt-1 inline-flex min-h-[2.25rem] items-center font-semibold text-cen-verde-hover underline underline-offset-4 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco"
             >
               {X.envioPrivLink}
             </a>
@@ -329,10 +331,10 @@ export default function EnvioPlan({
 
         {/* Nombre */}
         <div>
-          <label htmlFor={id('nombre')} className="block text-base font-semibold text-ink">
+          <label htmlFor={id('nombre')} className="block text-base font-semibold text-cen-texto">
             {X.envioNombre}
           </label>
-          <p id={id('nombre-ayuda')} className="mt-0.5 text-sm text-cloud/80">
+          <p id={id('nombre-ayuda')} className="mt-0.5 text-sm text-cen-suave">
             {X.envioNombreAyuda}
           </p>
           <input
@@ -344,13 +346,13 @@ export default function EnvioPlan({
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             aria-describedby={id('nombre-ayuda')}
-            className={`${CAMPO} mt-1.5 border-black/[0.2]`}
+            className={`${CAMPO} mt-1.5 border-cen-campo`}
           />
         </div>
 
         {/* Fechas (opcional) */}
         <div>
-          <label className="flex min-h-[3.25rem] cursor-pointer items-start gap-3 rounded-xl border border-black/[0.14] bg-accent/[0.04] px-3.5 py-3">
+          <label className="flex min-h-[3.25rem] cursor-pointer items-start gap-3 rounded-xl border border-black/[0.14] bg-cen-verde/[0.04] px-3.5 py-3">
             <input
               type="checkbox"
               checked={conFecha}
@@ -359,8 +361,8 @@ export default function EnvioPlan({
               className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-[#2F7D14]"
             />
             <span className="min-w-0">
-              <span className="block text-base font-semibold text-ink">{X.envioFechasPregunta}</span>
-              <span id={id('fechas-ayuda')} className="mt-0.5 block text-sm leading-snug text-cloud/80">
+              <span className="block text-base font-semibold text-cen-texto">{X.envioFechasPregunta}</span>
+              <span id={id('fechas-ayuda')} className="mt-0.5 block text-sm leading-snug text-cen-suave">
                 {X.envioFechasAyuda}
               </span>
             </span>
@@ -368,10 +370,10 @@ export default function EnvioPlan({
 
           {conFecha && (
             <fieldset className="mt-3 min-w-0 border-0 p-0" aria-describedby={motivoFecha ? id('fecha-error') : undefined}>
-              <legend className="mb-1.5 text-base font-semibold text-ink">{X.envioFechaLegend}</legend>
+              <legend className="mb-1.5 text-base font-semibold text-cen-texto">{X.envioFechaLegend}</legend>
               <div className="grid grid-cols-[1fr_1.7fr_1.2fr] gap-2">
                 <div>
-                  <label htmlFor={id('dia')} className="block text-sm font-semibold text-ink">
+                  <label htmlFor={id('dia')} className="block text-sm font-semibold text-cen-texto">
                     {X.envioDia}
                   </label>
                   <select
@@ -380,7 +382,7 @@ export default function EnvioPlan({
                     value={sel.dia}
                     onChange={(e) => setSel((p) => ({ ...p, dia: e.target.value }))}
                     aria-invalid={motivoFecha ? true : undefined}
-                    className={`${CAMPO} mt-1 ${motivoFecha ? 'border-rose-600' : 'border-black/[0.2]'}`}
+                    className={`${CAMPO} mt-1 ${motivoFecha ? 'border-rose-600' : 'border-cen-campo'}`}
                   >
                     <option value="">{X.envioDia}</option>
                     {Array.from({ length: diasMax }, (_, i) => i + 1).map((d) => (
@@ -391,7 +393,7 @@ export default function EnvioPlan({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor={id('mes')} className="block text-sm font-semibold text-ink">
+                  <label htmlFor={id('mes')} className="block text-sm font-semibold text-cen-texto">
                     {X.envioMes}
                   </label>
                   <select
@@ -399,7 +401,7 @@ export default function EnvioPlan({
                     value={sel.mes}
                     onChange={(e) => setSel((p) => ajustarDia({ ...p, mes: e.target.value }))}
                     aria-invalid={motivoFecha ? true : undefined}
-                    className={`${CAMPO} mt-1 ${motivoFecha ? 'border-rose-600' : 'border-black/[0.2]'}`}
+                    className={`${CAMPO} mt-1 ${motivoFecha ? 'border-rose-600' : 'border-cen-campo'}`}
                   >
                     <option value="">{X.envioMes}</option>
                     {X.envioMeses.map((m, i) => (
@@ -410,7 +412,7 @@ export default function EnvioPlan({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor={id('anio')} className="block text-sm font-semibold text-ink">
+                  <label htmlFor={id('anio')} className="block text-sm font-semibold text-cen-texto">
                     {X.envioAnio}
                   </label>
                   <select
@@ -418,7 +420,7 @@ export default function EnvioPlan({
                     value={sel.anio}
                     onChange={(e) => setSel((p) => ajustarDia({ ...p, anio: e.target.value }))}
                     aria-invalid={motivoFecha ? true : undefined}
-                    className={`${CAMPO} mt-1 ${motivoFecha ? 'border-rose-600' : 'border-black/[0.2]'}`}
+                    className={`${CAMPO} mt-1 ${motivoFecha ? 'border-rose-600' : 'border-cen-campo'}`}
                   >
                     <option value="">{X.envioAnio}</option>
                     {anios.map((y) => (
@@ -477,7 +479,7 @@ export default function EnvioPlan({
       <button
         type="submit"
         disabled={estado.s === 'sending'}
-        className="mt-5 inline-flex min-h-[3.25rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-base font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+        className="mt-5 inline-flex min-h-[3.25rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-cen-verde px-6 py-3 text-base font-semibold text-white shadow-md transition hover:bg-cen-verde-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco focus-visible:ring-offset-2 focus-visible:ring-offset-cen-papel"
       >
         {estado.s === 'sending' ? (
           <>

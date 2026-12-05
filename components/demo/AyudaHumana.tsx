@@ -50,7 +50,7 @@ export default function AyudaHumana({
   const tel = enlaceTelefonoSoporte()
 
   const base =
-    'cursor-pointer items-center justify-center gap-2 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]'
+    'cursor-pointer items-center justify-center gap-2 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]'
   const grande =
     'inline-flex min-h-[3rem] w-full rounded-full px-5 py-3 text-base'
 
@@ -62,7 +62,7 @@ export default function AyudaHumana({
           onClick={() => setAbierto(true)}
           aria-label={t.boton}
           title={t.boton}
-          className={`${base} inline-flex h-11 min-w-11 rounded-full border border-trust/40 bg-trust-tint px-3 text-[0.82rem] text-trust hover:brightness-95 ${className}`}
+          className={`${base} inline-flex h-11 min-w-11 rounded-full border border-cen-verde bg-cen-seleccion px-3 text-[0.82rem] text-cen-verde-hover hover:brightness-95 ${className}`}
         >
           <LifeBuoy className="h-5 w-5 shrink-0" aria-hidden />
           <span className="max-[479px]:sr-only">{t.corto}</span>
@@ -71,16 +71,16 @@ export default function AyudaHumana({
         <button
           type="button"
           onClick={() => setAbierto(true)}
-          className={`${base} ${grande} border border-trust/40 bg-trust-tint text-trust hover:brightness-95 ${className}`}
+          className={`${base} ${grande} border border-cen-verde bg-cen-seleccion text-cen-verde-hover hover:brightness-95 ${className}`}
         >
           <LifeBuoy className="h-5 w-5" aria-hidden /> {t.boton}
         </button>
       )}
 
       <Modal open={abierto} onClose={() => setAbierto(false)} title={t.titulo} closeLabel={t.cerrar}>
-        <p className="text-base leading-relaxed text-ink">{t.intro}</p>
+        <p className="text-base leading-relaxed text-cen-texto">{t.intro}</p>
         {SOPORTE.horario && (
-          <p className="mt-2 text-base text-ink">
+          <p className="mt-2 text-base text-cen-texto">
             <b>{t.horario}:</b> {SOPORTE.horario}
           </p>
         )}
@@ -91,7 +91,7 @@ export default function AyudaHumana({
             </a>
           )}
           {tel && (
-            <a href={tel} className={`${base} ${grande} border border-black/15 bg-white text-ink hover:border-accent/40`}>
+            <a href={tel} className={`${base} ${grande} border border-black/15 bg-white text-cen-texto hover:border-cen-verde/40`}>
               <Phone className="h-5 w-5" aria-hidden /> {t.llamar}
             </a>
           )}

@@ -35,17 +35,17 @@ export default function Modal({
         if (e.target === ref.current) onClose()
       }}
       aria-label={title}
-      className="m-auto max-h-[88dvh] w-[min(640px,94vw)] overflow-hidden rounded-3xl border border-black/10 bg-[#FBFAF6] p-0 text-left text-ink shadow-[0_30px_90px_rgba(29,31,27,0.35)] backdrop:bg-black/45 backdrop:backdrop-blur-[2px]"
+      className="m-auto max-h-[88dvh] w-[min(640px,94vw)] overflow-hidden rounded-3xl border border-black/10 bg-cen-papel p-0 text-left text-cen-texto shadow-[0_30px_90px_rgba(29,31,27,0.35)] backdrop:bg-black/45 backdrop:backdrop-blur-[2px]"
     >
       {open && (
         <div className="flex max-h-[88dvh] flex-col">
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-black/[0.06] px-5 py-4">
-            <h2 className="font-display text-lg leading-tight text-ink sm:text-xl">{title}</h2>
+            <h2 className="font-display text-lg leading-tight text-cen-texto sm:text-xl">{title}</h2>
             <button
               type="button"
               onClick={onClose}
               aria-label={closeLabel}
-              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.08] bg-white text-cloud transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full border border-black/[0.08] bg-white text-cen-cuerpo transition hover:border-cen-verde/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco"
             >
               <X className="h-4 w-4" />
             </button>

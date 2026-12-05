@@ -30,8 +30,8 @@ function Segment<T extends string>({
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="font-display text-[1.02rem] leading-tight text-ink">{label}</legend>
-      {hint && <p className="mt-0.5 text-[0.78rem] leading-snug text-cloud/70">{hint}</p>}
+      <legend className="font-display text-[1.02rem] leading-tight text-cen-texto">{label}</legend>
+      {hint && <p className="mt-0.5 text-[0.875rem] leading-snug text-cen-suave">{hint}</p>}
       <div role="radiogroup" aria-label={label} className={`mt-2 grid gap-2 ${columns === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
         {options.map((o) => {
           const active = value === o.id
@@ -42,11 +42,11 @@ function Segment<T extends string>({
               role="radio"
               aria-checked={active}
               onClick={() => onChange(o.id)}
-              className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
-                active ? 'border-accent bg-accent text-white shadow-md' : 'border-black/[0.1] bg-white text-ink hover:border-accent/40'
+              className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6] ${
+                active ? 'border-cen-verde bg-cen-verde text-white shadow-md' : 'border-black/[0.1] bg-white text-cen-texto hover:border-cen-verde/40'
               }`}
             >
-              <span className={`h-11 w-11 shrink-0 overflow-hidden rounded-xl ${active ? 'bg-white' : 'bg-accent/10'}`}>
+              <span className={`h-11 w-11 shrink-0 overflow-hidden rounded-xl ${active ? 'bg-white' : 'bg-cen-verde/10'}`}>
                 <OptionArt group={group} id={o.art} />
               </span>
               <span className="min-w-0 flex-1 text-[0.95rem] font-semibold leading-tight">{o.label}</span>
@@ -71,11 +71,11 @@ export function SilverStep({
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-[720px] flex-1 flex-col">
       <div className="mb-3 shrink-0 text-center">
-        <span className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#8A3FC0]/10 px-3 py-1 text-[0.72rem] font-bold uppercase tracking-[0.12em] text-[#6B2E96]">
+        <span className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#8A3FC0]/10 px-3 py-1 text-[0.875rem] font-bold uppercase tracking-[0.12em] text-[#6B2E96]">
           <Sofa className="h-3.5 w-3.5" aria-hidden /> {X.silverBadge}
         </span>
-        <h2 className="font-display text-2xl text-ink sm:text-3xl">{X.silverTitle}</h2>
-        <p className="mt-1 text-sm text-cloud/70">{X.silverHint}</p>
+        <h2 className="font-display text-2xl text-cen-texto sm:text-3xl">{X.silverTitle}</h2>
+        <p className="mt-1 text-sm text-cen-suave">{X.silverHint}</p>
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-0.5 pb-2">
@@ -124,7 +124,7 @@ export function SilverStep({
           ]}
         />
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#8A3FC0]/25 bg-[#8A3FC0]/[0.05] p-3 focus-within:ring-2 focus-within:ring-accent">
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#8A3FC0]/25 bg-[#8A3FC0]/[0.05] p-3 focus-within:ring-2 focus-within:ring-cen-foco">
           <input
             type="checkbox"
             checked={prefs.priorizarAcc}
@@ -132,8 +132,8 @@ export function SilverStep({
             className="mt-1 h-5 w-5 shrink-0 accent-[#6B2E96]"
           />
           <span className="min-w-0">
-            <span className="block text-[0.95rem] font-semibold text-ink">{X.silverAcc}</span>
-            <span className="mt-0.5 block text-[0.78rem] leading-snug text-cloud/75">{X.silverAccHint}</span>
+            <span className="block text-[0.95rem] font-semibold text-cen-texto">{X.silverAcc}</span>
+            <span className="mt-0.5 block text-[0.875rem] leading-snug text-cen-cuerpo/75">{X.silverAccHint}</span>
           </span>
         </label>
       </div>
@@ -141,7 +141,7 @@ export function SilverStep({
       <button
         type="button"
         onClick={onContinue}
-        className="mt-3 inline-flex min-h-[52px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-base font-semibold text-white shadow-md transition hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
+        className="mt-3 inline-flex min-h-[52px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-cen-verde px-6 py-3 text-base font-semibold text-white shadow-md transition hover:bg-cen-verde-hover active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBFAF6]"
       >
         {X.continuar} <ArrowRight className="h-4 w-4" aria-hidden />
       </button>
@@ -153,12 +153,12 @@ export function SilverStep({
 function Marca({ icon: Icon, tone, children, title }: { icon: LucideIcon; tone: 'ok' | 'warn' | 'info'; children: string; title: string }) {
   const cls =
     tone === 'ok'
-      ? 'bg-accent/[0.1] text-[#1F5A0C]'
+      ? 'bg-cen-verde/[0.1] text-[#1F5A0C]'
       : tone === 'warn'
         ? 'bg-[#E8871E]/[0.16] text-[#7A4208]'
         : 'bg-[#8A3FC0]/[0.1] text-[#5A2480]'
   return (
-    <span title={title} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${cls}`}>
+    <span title={title} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.875rem] font-semibold ${cls}`}>
       <Icon className="h-3 w-3 shrink-0" aria-hidden />
       {children}
       {/* La base de la estimación estaba solo en title=: se agrega como texto oculto para lectores. */}
@@ -203,7 +203,7 @@ export function DayLogistica({ day, X, silver }: { day: PlanDay; X: X; silver: b
             target="_blank"
             rel="noopener noreferrer"
             title={X.logAltitudFuente}
-            className="inline-flex items-center gap-1 rounded-full bg-[#1E88C7]/[0.12] px-2 py-0.5 text-[0.68rem] font-semibold text-[#0B4F7A] hover:brightness-95"
+            className="inline-flex items-center gap-1 rounded-full bg-[#1E88C7]/[0.12] px-2 py-0.5 text-[0.875rem] font-semibold text-[#0B4F7A] hover:brightness-95"
           >
             <Mountain className="h-3 w-3 shrink-0" aria-hidden /> {X.logAltitud(l.altitud.m.toLocaleString(X.locale))}
             <span className="sr-only">. {X.logAltitudFuente}</span>
@@ -221,7 +221,7 @@ export function DayLogistica({ day, X, silver }: { day: PlanDay; X: X; silver: b
         </p>
       )}
       {silver && alto && (
-        <p className="text-[0.7rem] leading-snug text-cloud/75">{X.logAltitudCalma}</p>
+        <p className="text-[0.7rem] leading-snug text-cen-cuerpo/75">{X.logAltitudCalma}</p>
       )}
     </div>
   )
@@ -232,7 +232,7 @@ export function PausaBloque({ X }: { X: X }) {
   return (
     <div className="mx-3 my-1.5 flex items-start gap-2 rounded-xl border border-dashed border-[#8A3FC0]/35 bg-[#8A3FC0]/[0.05] px-2.5 py-1.5">
       <BedDouble className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B2E96]" aria-hidden />
-      <p className="text-[0.72rem] leading-snug text-[#4F2370]">
+      <p className="text-[0.875rem] leading-snug text-[#4F2370]">
         <span className="font-bold">{X.pausaTitulo}</span> {X.pausaTexto}
       </p>
     </div>
@@ -288,14 +288,14 @@ export function SilverPorQue({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cen-foco"
       >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#8A3FC0]/15 text-[#6B2E96]">
           <Sofa className="h-4 w-4" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span id="silver-porque" className="block font-display text-[1rem] leading-tight text-ink">{X.porQueTitulo}</span>
-          <span className="block text-[0.72rem] text-cloud/70">{X.porQueSub}</span>
+          <span id="silver-porque" className="block font-display text-[1rem] leading-tight text-cen-texto">{X.porQueTitulo}</span>
+          <span className="block text-[0.875rem] text-cen-suave">{X.porQueSub}</span>
         </span>
         <ChevronDown className={`h-5 w-5 shrink-0 text-[#6B2E96] transition ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
@@ -304,9 +304,9 @@ export function SilverPorQue({
         <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }} className="space-y-3 border-t border-[#8A3FC0]/15 px-3.5 py-3">
           <ul className="space-y-1.5">
             {puntos.map((p, i) => (
-              <li key={i} className="flex items-start gap-2 text-[0.82rem] leading-snug text-ink/90">
+              <li key={i} className="flex items-start gap-2 text-[0.82rem] leading-snug text-cen-texto/90">
                 {p.ok ? (
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={3} aria-label={lang === 'es' ? 'Cumple' : 'Meets'} />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-cen-verde-hover" strokeWidth={3} aria-label={lang === 'es' ? 'Cumple' : 'Meets'} />
                 ) : (
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B8670F]" aria-label={lang === 'es' ? 'Revisa' : 'Check'} />
                 )}
@@ -316,21 +316,21 @@ export function SilverPorQue({
           </ul>
 
           <div className="rounded-xl bg-white px-3 py-2 ring-1 ring-black/[0.06]">
-            <p className="text-[0.74rem] font-bold uppercase tracking-[0.1em] text-cloud/70">{X.porQueNoSabemos}</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[0.78rem] leading-snug text-cloud/80">
+            <p className="text-[0.875rem] font-bold uppercase tracking-[0.1em] text-cen-suave">{X.porQueNoSabemos}</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[0.875rem] leading-snug text-cen-suave">
               {X.porQueNoSabemosLista.map((t) => (
                 <li key={t}>{t}</li>
               ))}
               <li>
                 {X.porQueClima}{' '}
-                <a href="https://www.ideam.gov.co/" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-2">
+                <a href="https://www.ideam.gov.co/" target="_blank" rel="noopener noreferrer" className="font-semibold text-cen-verde-hover underline underline-offset-2">
                   IDEAM <ExternalLink className="inline h-3 w-3" aria-hidden />
                 </a>
               </li>
             </ul>
           </div>
 
-          <p className="text-[0.68rem] leading-snug text-cloud/65">
+          <p className="text-[0.875rem] leading-snug text-cen-cuerpo/65">
             {X.fuentesTexto}{' '}
             <a href={FUENTE_ALTITUD.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Wikidata</a>
             {' · '}
