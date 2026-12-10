@@ -822,13 +822,13 @@ export default function DemoExperience() {
   const totalPreguntas = steps.length
   const opcionesDe = (o: Opcion[], dic: Record<string, string>) => o.map((x) => ({ id: x.id, label: dic[x.id] ?? x.label[lang] }))
   const controles = (sobreFoto: boolean) => (
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+    <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
       <button
         type="button"
         onClick={toggleBig}
         aria-pressed={big}
         aria-label={big ? C.textoNormal : C.textoGrande}
-        className={`grid h-11 w-11 cursor-pointer place-items-center rounded-full border-2 text-base font-extrabold ${
+        className={`grid h-[44px] w-[44px] cursor-pointer place-items-center rounded-full border-2 text-base font-extrabold ${
           big ? 'border-cen-verde bg-cen-verde text-white' : sobreFoto ? 'border-white bg-white text-cen-verde-hover' : 'border-[#d9d5c6] bg-white text-cen-verde-hover'
         }`}
       >
@@ -840,9 +840,9 @@ export default function DemoExperience() {
         <button
           type="button"
           onClick={pedirReinicio}
-          className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#d9d5c6] bg-white px-3 text-[15px] font-bold text-cen-texto hover:border-cen-verde sm:px-4"
+          className="hidden min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#d9d5c6] bg-white px-4 text-[15px] font-bold text-cen-texto hover:border-cen-verde sm:inline-flex"
         >
-          <RotateCcw className="h-4 w-4" aria-hidden /> <span className="max-sm:sr-only">{X.reiniciarCorto}</span>
+          <RotateCcw className="h-4 w-4" aria-hidden /> {X.reiniciarCorto}
         </button>
       )}
     </div>
@@ -1097,6 +1097,10 @@ export default function DemoExperience() {
             )}
           </main>
           <footer className="mx-auto max-w-[1120px] px-4 pb-8 pt-2 sm:px-8">
+            {/* En móvil «Reiniciar» no cabe en la cabecera (el logo también vuelve al inicio): va aquí. */}
+            <button type="button" onClick={pedirReinicio} className="mb-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-base font-bold text-cen-verde-hover underline underline-offset-4 sm:hidden">
+              <RotateCcw className="h-4 w-4" aria-hidden /> {X.reiniciarCorto}
+            </button>
             <Atribucion lang={lang} />
           </footer>
         </>

@@ -47,7 +47,7 @@ export function ToggleIdioma({ lang, onChange, etiqueta, sobreFoto = false }: { 
     <div
       role="group"
       aria-label={etiqueta}
-      className={`flex items-center rounded-full p-[3px] ${sobreFoto ? 'bg-white' : 'border border-[#d9d5c6] bg-white'}`}
+      className={`flex items-center rounded-full p-[1px] sm:p-[3px] ${sobreFoto ? 'bg-white' : 'border border-[#d9d5c6] bg-white'}`}
     >
       {(['es', 'en'] as const).map((l) => {
         const on = lang === l

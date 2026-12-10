@@ -28,12 +28,12 @@ export function Marco({
 }) {
   return (
     <div className={`mx-auto w-full ${ancho} px-4 pb-12 pt-6 sm:px-8 sm:pt-8`}>
-      <div className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
-        <p className="flex flex-wrap items-baseline gap-x-3">
-          <Rotulo>{C.pregunta(n, total)}</Rotulo>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[0.9375rem]">
+        <p className="m-0 flex flex-wrap items-baseline gap-x-3">
+          <Rotulo className="whitespace-nowrap">{C.pregunta(n, total)}</Rotulo>
           <span className="text-cen-cuerpo">{rotulo}</span>
         </p>
-        {derecha && <span className="shrink-0 font-bold text-cen-cuerpo">{derecha}</span>}
+        {derecha && <span className="whitespace-nowrap font-bold text-cen-cuerpo">{derecha}</span>}
       </div>
       <Barras total={total} actual={n} ancho={ancho === 'max-w-[1120px]' ? 'max-w-[520px]' : 'max-w-full'} />
       <div className="mt-6">{children}</div>
@@ -72,11 +72,11 @@ export function Pie({
   pegado?: boolean
 }) {
   const boton = listo ? (
-    <button type="button" onClick={onNext} className={`${BTN_PRIMARIO} ${pegado ? 'w-full' : 'sm:min-w-[200px]'}`}>
+    <button type="button" onClick={onNext} className={`${BTN_PRIMARIO} ${pegado ? 'w-full !px-4' : 'sm:min-w-[200px]'}`}>
       {textoListo} <Flecha />
     </button>
   ) : (
-    <button type="button" aria-disabled="true" onClick={(e) => e.preventDefault()} className={`${BTN_APAGADO} ${pegado ? 'w-full' : 'sm:min-w-[200px]'}`}>
+    <button type="button" aria-disabled="true" onClick={(e) => e.preventDefault()} className={`${BTN_APAGADO} ${pegado ? 'w-full !px-4' : 'sm:min-w-[200px]'}`}>
       {textoApagado ?? C.eligeUna}
     </button>
   )
@@ -86,15 +86,19 @@ export function Pie({
     </button>
   )
   if (pegado) {
-    // Barra fija abajo (listas largas): estado arriba, botón ancho y «volver» debajo, todo centrado.
+    // Listas largas. Estado arriba y, debajo, «volver» junto al botón. Solo queda fija abajo si la pantalla
+    // tiene al menos 700 px de alto: en pantallas más cortas, o con zoom de 200 % o más, taparía el contenido
+    // y va al final de la lista, sin pegarse.
     return (
-      <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-cen-linea bg-cen-papel px-4 pb-3 pt-3 sm:-mx-8 sm:px-8">
-        <div className="mx-auto flex max-w-[720px] flex-col items-center gap-2">
+      <div className="z-10 -mx-4 mt-6 border-t border-cen-linea bg-cen-papel px-4 pb-3 pt-3 sm:-mx-8 sm:px-8 [@media(min-height:700px)]:sticky [@media(min-height:700px)]:bottom-0">
+        <div className="mx-auto flex max-w-[720px] flex-col gap-2">
           {estado !== undefined && (
             <p role="status" aria-live="polite" className="m-0 text-center text-base text-cen-cuerpo">{estado}</p>
           )}
-          {boton}
-          {volver && <div className="self-center">{volver}</div>}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {volver && <div className="shrink-0">{volver}</div>}
+            <div className="min-w-[12rem] flex-1">{boton}</div>
+          </div>
         </div>
       </div>
     )
@@ -154,16 +158,16 @@ export function PreguntaIntereses({
             return (
               <label
                 key={o.id}
-                className={`flex min-h-[96px] cursor-pointer items-center gap-4 rounded-[18px] border-2 px-4 py-3 hover:border-cen-verde ${on ? 'border-cen-verde bg-cen-seleccion' : 'border-cen-linea bg-white'}`}
+                className={`flex min-h-[96px] min-w-0 cursor-pointer items-center gap-3 rounded-[18px] border-2 px-3 py-3 hover:border-cen-verde sm:gap-4 sm:px-4 ${on ? 'border-cen-verde bg-cen-seleccion' : 'border-cen-linea bg-white'}`}
               >
                 {o.img ? (
-                  <Image src={o.img} alt="" width={72} height={72} className="h-[72px] w-[72px] shrink-0 rounded-[14px] object-cover" />
+                  <Image src={o.img} alt="" width={72} height={72} className="h-[56px] w-[56px] shrink-0 rounded-[14px] object-cover max-[359px]:hidden sm:h-[72px] sm:w-[72px]" />
                 ) : (
-                  <span aria-hidden className="h-[72px] w-[72px] shrink-0 rounded-[14px] bg-cen-linea" />
+                  <span aria-hidden className="h-[56px] w-[56px] shrink-0 rounded-[14px] bg-cen-linea max-[359px]:hidden sm:h-[72px] sm:w-[72px]" />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="text-[1.1875rem] font-extrabold leading-[1.3]" style={DISPLAY}>{txt.t}</span>
-                  <span className="text-base leading-[1.4] text-cen-suave">{txt.d}</span>
+                  <span className="[overflow-wrap:anywhere] text-[1.1875rem] font-extrabold leading-[1.3]" style={DISPLAY}>{txt.t}</span>
+                  <span className="[overflow-wrap:anywhere] text-base leading-[1.4] text-cen-suave">{txt.d}</span>
                 </span>
                 <input type="checkbox" className="cen-check" checked={on} onChange={() => alternar(o.id)} />
               </label>
@@ -435,8 +439,11 @@ export function PreguntaPueblos({
                 return (
                   <label key={p.id} className="flex min-h-[70px] cursor-pointer items-center gap-4 border-b border-cen-linea px-2 py-2 hover:bg-white">
                     <input type="checkbox" className="cen-check" checked={on} onChange={() => onToggle(p.id)} />
-                    <span className={`flex-1 text-xl ${on ? 'font-bold' : 'font-medium'}`}>{p.label}</span>
-                    <span className="text-[0.9375rem] text-cen-suave">{C.q9Altura(p.altitud.toLocaleString(lang === 'es' ? 'es-CO' : 'en'))}</span>
+                    {/* El nombre nunca se corta: en pantallas angostas la altitud pasa a la línea de abajo. */}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                      <span className={`break-words text-xl ${on ? 'font-bold' : 'font-medium'}`}>{p.label}</span>
+                      <span className="text-[0.9375rem] text-cen-suave">{C.q9Altura(p.altitud.toLocaleString(lang === 'es' ? 'es-CO' : 'en'))}</span>
+                    </span>
                   </label>
                 )
               })}

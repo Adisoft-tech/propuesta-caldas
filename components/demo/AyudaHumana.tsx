@@ -62,7 +62,7 @@ export default function AyudaHumana({
           onClick={() => setAbierto(true)}
           aria-label={t.boton}
           title={t.boton}
-          className={`${base} inline-flex h-11 min-w-11 rounded-full border border-cen-verde bg-cen-seleccion px-3 text-[0.82rem] text-cen-verde-hover hover:brightness-95 ${className}`}
+          className={`${base} inline-flex h-[44px] min-w-[44px] rounded-full border border-cen-verde bg-cen-seleccion px-3 text-[0.82rem] text-cen-verde-hover hover:brightness-95 ${className}`}
         >
           <LifeBuoy className="h-5 w-5 shrink-0" aria-hidden />
           <span className="max-[479px]:sr-only">{t.corto}</span>
