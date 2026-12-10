@@ -124,7 +124,7 @@ export default function Portada({
         <section aria-labelledby="rutas-t" className="mt-4 flex flex-col gap-3.5">
           <h2 id="rutas-t" className="m-0 text-[0.8125rem]"><Rotulo>{C.rutasRotulo}</Rotulo></h2>
           <p className="m-0 text-base text-cen-suave">{C.rutasNota}</p>
-          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 lg:grid-cols-4 lg:gap-6">
+          <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 min-[420px]:grid-cols-2 lg:grid-cols-4 lg:gap-6">
             {RUTAS.map((x) => (
               <li key={x.id}>
                 <button type="button" onClick={() => setRuta(x)} className="flex w-full cursor-pointer flex-col gap-2.5 text-left">
