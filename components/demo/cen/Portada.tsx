@@ -26,7 +26,7 @@ const PROMESA_ICONO = [ShieldCheck, Bell, HeartHandshake]
 const PROMESA_FONDO = ['bg-cen-verde', 'bg-cen-cielo', 'bg-cen-magenta']
 
 export default function Portada({
-  C, X, lang, derecha, resume, onTranquilo, onNormal, onPickRuta, onAcompanante,
+  C, X, lang, derecha, resume, onEmpezar, onSilver, onPickRuta, onAcompanante,
 }: {
   C: C
   X: X
@@ -34,8 +34,8 @@ export default function Portada({
   /** Controles de la cabecera (idioma, texto grande, ayuda). */
   derecha: ReactNode
   resume: ResumenViaje | null
-  onTranquilo: () => void
-  onNormal: () => void
+  onEmpezar: () => void
+  onSilver: () => void
   onPickRuta: (r: Ruta) => void
   onAcompanante: () => void
 }) {
@@ -56,12 +56,17 @@ export default function Portada({
                 {C.heroA} <span className="text-cen-sol">{C.heroB}</span>
               </h1>
               <p className="m-0 max-w-[34ch] text-xl leading-[1.55] text-white/95">{C.heroSub}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-                <button type="button" onClick={onTranquilo} className={`${BTN_PRIMARIO} shadow-[0_12px_32px_rgba(13,46,22,0.3)]`}>
-                  {C.heroTranquilo} <Flecha />
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <button type="button" onClick={onEmpezar} className={`${BTN_PRIMARIO} shadow-[0_12px_32px_rgba(13,46,22,0.3)]`}>
+                  {C.heroEmpezar} <Flecha />
                 </button>
-                <button type="button" onClick={onNormal} className="inline-flex min-h-[48px] cursor-pointer items-center text-[1.0625rem] font-bold text-white underline underline-offset-4">
-                  {C.heroNormal}
+                <button
+                  type="button"
+                  onClick={onSilver}
+                  className="inline-flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-6 text-base font-extrabold text-cen-verde-hover transition hover:bg-cen-seleccion"
+                  style={DISPLAY}
+                >
+                  {C.heroSilver}
                 </button>
               </div>
               <p className="m-0 text-[0.9375rem] text-white/90">{C.heroNota}</p>

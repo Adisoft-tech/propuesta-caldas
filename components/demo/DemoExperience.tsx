@@ -868,13 +868,13 @@ export default function DemoExperience() {
             lang={lang}
             derecha={controles(true)}
             resume={resume}
-            onTranquilo={() => {
-              setProfile({ ...EMPTY, compania: 'silver', silver: SILVER_DEFAULT, tranquilo: true })
-              if (!bigTouched.current) setBig(true)
+            onEmpezar={() => {
+              setProfile(EMPTY)
               go('intereses')
             }}
-            onNormal={() => {
-              setProfile(EMPTY)
+            onSilver={() => {
+              setProfile({ ...EMPTY, compania: 'silver', silver: SILVER_DEFAULT, tranquilo: true })
+              if (!bigTouched.current) setBig(true)
               go('intereses')
             }}
             onPickRuta={pickRuta}

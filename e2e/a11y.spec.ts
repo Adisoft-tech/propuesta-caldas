@@ -71,7 +71,7 @@ async function recorrer(page: Page, { conAxe, hastaPlan = true }: { conAxe: bool
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   if (conAxe) await revisar(page, 'portada')
 
-  await activar(page, page.getByRole('button', { name: /Empezar viaje tranquilo/ }))
+  await activar(page, page.getByRole('button', { name: /Viaje silver/ }))
 
   // 1. Intereses: casillas
   await expect(page.getByRole('heading', { name: /¿Qué te gustaría hacer en tu viaje\?/ })).toBeVisible()
